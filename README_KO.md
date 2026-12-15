@@ -209,9 +209,9 @@ Job JSON: `name, cron, action, goal, enabled, timeout, created, next_run, runnin
 ## 예제
 
 ```cpp
-#include "srf_scheduler/nodes/scheduler.hpp"
+#include "srf_scheduler/nodes/scheduler_node.hpp"
 
-nodes.push_back(std::make_unique<srf_scheduler::Scheduler>(
+nodes.push_back(std::make_unique<srf_scheduler::SchedulerNode>(
     context, "scheduler",
     std::map<std::string, srf_engine::ParamValue>{{"directory", std::string("artifacts/schedule")}}));
 ```
@@ -239,6 +239,16 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
     });
 ```
 
+## 뷰어 플러그인
+
+이 node용 웹 뷰어 패널은 여기 `viz/`에 있고(srf-nav와 같은 방식), srf-viz의 `srf_viz::web` target이 있는 곳에서만 빌드된다:
+
+| 뷰어 | Target | 등록 |
+|---|---|---|
+| 웹 | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — 스케줄 패널(`/plugins/scheduler.js`), `scheduler/call` RPC, `scheduler/status` 토픽 |
+
+앱 뷰어 CMake에서 (srf-viz 다음에): `add_subdirectory(<libs>/srf-scheduler/viz ...)` 하고 target을 링크한다. 패널은 node의 서비스만 부르므로 뷰어에 라이브러리 자체는 필요 없다.
+
 ## ROS 2 와 다른 점
 
 - ROS 2 에는 표준 scheduler node 가 없다(보통 OS `cron` 에서 `ros2 action send_goal` 을 호출한다). SRF 는 action 결과, 진행 상황, 취소, 시간 제한, skip, 이력을 node 안에서 관리한다.
@@ -258,7 +268,7 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
 
 ## 소스 위치
 
-- [`include/srf_scheduler/nodes/scheduler.hpp`](include/srf_scheduler/nodes/scheduler.hpp)
-- [`src/nodes/scheduler.cpp`](src/nodes/scheduler.cpp)
+- [`include/srf_scheduler/nodes/scheduler_node.hpp`](include/srf_scheduler/nodes/scheduler_node.hpp)
+- [`src/nodes/scheduler_node.cpp`](src/nodes/scheduler_node.cpp)
 - [`include/srf_scheduler/cron.hpp`](include/srf_scheduler/cron.hpp) · [`cron.cpp`](src/cron.cpp)
 - 테스트: [`tests/test_scheduler.cpp`](tests/test_scheduler.cpp)

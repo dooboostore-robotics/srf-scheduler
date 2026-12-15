@@ -209,9 +209,9 @@ An `ActionClient<String, String, String>` named by each job's `action`.
 ## Example
 
 ```cpp
-#include "srf_scheduler/nodes/scheduler.hpp"
+#include "srf_scheduler/nodes/scheduler_node.hpp"
 
-nodes.push_back(std::make_unique<srf_scheduler::Scheduler>(
+nodes.push_back(std::make_unique<srf_scheduler::SchedulerNode>(
     context, "scheduler",
     std::map<std::string, srf_engine::ParamValue>{{"directory", std::string("artifacts/schedule")}}));
 ```
@@ -239,6 +239,16 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
     });
 ```
 
+## Viewer plugin
+
+The web viewer panel for this node lives here in `viz/` (like srf-nav's), built only where srf-viz's `srf_viz::web` exists:
+
+| Viewer | Target | Register |
+|---|---|---|
+| Web | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — the schedule panel (`/plugins/scheduler.js`), the `scheduler/call` RPC and the `scheduler/status` topic |
+
+In an app viewer's CMake (after srf-viz): `add_subdirectory(<libs>/srf-scheduler/viz ...)`, then link the target. The panel only calls the node's services, so the viewer does not need the library itself.
+
 ## Differences from ROS 2
 
 - ROS 2 has no standard scheduler node (people usually call `ros2 action send_goal` from OS `cron`). SRF manages action results, progress, cancellation, time limits, skips, and history inside a node.
@@ -258,7 +268,7 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
 
 ## Source locations
 
-- [`include/srf_scheduler/nodes/scheduler.hpp`](include/srf_scheduler/nodes/scheduler.hpp)
-- [`src/nodes/scheduler.cpp`](src/nodes/scheduler.cpp)
+- [`include/srf_scheduler/nodes/scheduler_node.hpp`](include/srf_scheduler/nodes/scheduler_node.hpp)
+- [`src/nodes/scheduler_node.cpp`](src/nodes/scheduler_node.cpp)
 - [`include/srf_scheduler/cron.hpp`](include/srf_scheduler/cron.hpp) · [`cron.cpp`](src/cron.cpp)
 - Tests: [`tests/test_scheduler.cpp`](tests/test_scheduler.cpp)

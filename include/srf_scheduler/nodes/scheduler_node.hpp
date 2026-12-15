@@ -38,14 +38,14 @@ namespace srf_scheduler {
 //   <name>/cancel  {"name"}  돌고 있는 회차 강제 취소
 // topic: <name>/status (String JSON, 래치) — 작업 목록·돌고 있는 회차·최근 기록. 바뀔 때마다.
 // param: directory (빈 문자열 = 저장 안 함), default_action, history_limit (200), tick_period (1 s, 0 = 시험용으로 직접 tick)
-class Scheduler final : public srf_engine::Node {
+class SchedulerNode final : public srf_engine::Node {
  public:
-  explicit Scheduler(srf_engine::Context& context, std::string name = "scheduler",
+  explicit SchedulerNode(srf_engine::Context& context, std::string name = "scheduler",
                      std::map<std::string, srf_engine::ParamValue> parameters = {});
-  ~Scheduler() override;
+  ~SchedulerNode() override;
 
-  Scheduler(const Scheduler&) = delete;
-  Scheduler& operator=(const Scheduler&) = delete;
+  SchedulerNode(const SchedulerNode&) = delete;
+  SchedulerNode& operator=(const SchedulerNode&) = delete;
 
   // now(로컬 벽시계 초) 기준으로 때가 된 작업을 보내고, 돌고 있는 회차를 정리한다. 타이머가 부른다 (시험은 직접).
   void tick(std::time_t now);

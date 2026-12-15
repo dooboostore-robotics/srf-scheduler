@@ -13,7 +13,7 @@
 #include "srf_engine/context.hpp"
 #include "srf_engine/node.hpp"
 #include "srf_scheduler/cron.hpp"
-#include "srf_scheduler/nodes/scheduler.hpp"
+#include "srf_scheduler/nodes/scheduler_node.hpp"
 #include "srf_engine/util/json.hpp"
 #include "test_framework.hpp"
 
@@ -54,7 +54,7 @@ struct Worker : srf_engine::Node {
   }
 };
 
-std::string last_state(srf_scheduler::Scheduler& s, const std::string& name) {
+std::string last_state(srf_scheduler::SchedulerNode& s, const std::string& name) {
   srf_engine::Json request = srf_engine::Json::object();
   request["name"] = name;
   const auto runs = s.call("history", request)["runs"].as_array();
@@ -92,7 +92,7 @@ SRF_TEST(scheduler_runs_records_skips_cancels_and_persists) {
   srf_engine::Context context;
   Worker worker(context);
   {
-    srf_scheduler::Scheduler scheduler(context, "scheduler",
+    srf_scheduler::SchedulerNode scheduler(context, "scheduler",
                                     {{"tick_period", 0.0}, {"directory", dir.string()}, {"default_action", std::string("worker/task")}});
     srf_engine::Json job = srf_engine::Json::object();
     job["name"] = "sort";
@@ -161,7 +161,7 @@ SRF_TEST(scheduler_runs_records_skips_cancels_and_persists) {
     CHECK(text.find("\"state\":\"skipped\"") != std::string::npos && text.find("\"state\":\"done\"") != std::string::npos);
     CHECK(text.find(" progress ") != std::string::npos && text.find("\"stage\":\"working\"") != std::string::npos);
   }
-  srf_scheduler::Scheduler again(context, "scheduler2", {{"tick_period", 0.0}, {"directory", dir.string()}});
+  srf_scheduler::SchedulerNode again(context, "scheduler2", {{"tick_period", 0.0}, {"directory", dir.string()}});
   const auto jobs = again.call("list", srf_engine::Json::object())["jobs"].as_array();
   CHECK(jobs.size() == 1 && jobs.front()["cron"].as_string() == "30 18 * * 1-5" && !jobs.front()["enabled"].as_bool());
   CHECK_EQ(std::string("done"), last_state(again, "sort"));

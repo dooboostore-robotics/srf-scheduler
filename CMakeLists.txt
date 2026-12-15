@@ -30,7 +30,7 @@ option(SRF_SCHEDULER_BUILD_TESTS "Build srf_scheduler tests" ${_srf_scheduler_te
 # The scheduler node (crontab-style action goals, persisted jobs and run logs) and its cron parser.
 add_library(srf_scheduler STATIC
   src/cron.cpp
-  src/nodes/scheduler.cpp
+  src/nodes/scheduler_node.cpp
 )
 add_library(srf_scheduler::srf_scheduler ALIAS srf_scheduler)
 target_include_directories(srf_scheduler PUBLIC
@@ -50,6 +50,10 @@ if(SRF_SCHEDULER_BUILD_TESTS)
   target_compile_options(srf_scheduler_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME srf_scheduler_tests COMMAND srf_scheduler_tests)
 endif()
+
+# Viewer plugin (optional): built only when srf_viz::web exists (srf-viz added before this library).
+# App viewers built elsewhere add viz/ themselves, like srf-nav's viz/.
+add_subdirectory(viz)
 
 install(TARGETS srf_scheduler ARCHIVE DESTINATION lib)
 install(DIRECTORY include/ DESTINATION include)
