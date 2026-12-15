@@ -1,3 +1,5 @@
+English · [한국어](README_KO.md)
+
 # srf-scheduler — have the robot do work at set times (cron)
 
 > **Summary**: Like crontab, **sends a goal to a String action** at times such as "every day at 9", "every 30 minutes on weekdays", or "once at 2026-12-01 14:00" (e.g. "sort the recycling"). Because it uses an action, it receives progress, results, and cancellation directly and keeps them as run records; it saves the job list (`schedule.yaml`) and the run logs (`<name>.log`) to files so everything carries over across restarts.
