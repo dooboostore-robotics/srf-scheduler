@@ -32,10 +32,15 @@ bool finished_status(GoalStatus status) { return status != GoalStatus::Accepted;
 
 SchedulerNode::SchedulerNode(Context& context, std::string name, std::map<std::string, ParamValue> parameters)
     : Node(context, std::move(name), std::move(parameters)) {
-  directory_ = declare_parameter<std::string>("directory", std::string(""));
+  // directory 는 켤 때 일을 읽어 와 읽기 전용 (ROS 2 read_only)
+  directory_ = declare_parameter<std::string>("directory", std::string(""), msgs::rcl_interfaces::ParameterDescriptor{.read_only = true});
   default_action_ = declare_parameter<std::string>("default_action", std::string("coordinator/task"));
   history_limit_ = declare_parameter("history_limit", 200, [](const std::int64_t& v) { return v > 0; });
-  tick_period_ = declare_parameter<double>("tick_period", 1.0, [](const double& v) { return v >= 0.0; });
+  // 서비스로 바꾸면 그 주기로 타이머를 다시 만든다 (0 = 멈춤)
+  tick_period_ = declare_parameter<double>("tick_period", 1.0, [](const double& v) { return v >= 0.0; }, [this](const double& period) {
+    timer_.cancel();
+    timer_ = period > 0.0 ? create_timer(period, [this] { tick(std::time(nullptr)); }) : Timer{};
+  });
   prefix_ = this->name() + "/";
   load();
   for (const char* method : {"add", "update", "remove", "list", "history", "run", "cancel"}) {

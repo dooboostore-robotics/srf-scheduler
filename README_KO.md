@@ -201,7 +201,7 @@ Job JSON: `name, cron, action, goal, enabled, timeout, created, next_run, runnin
 
 | 이름 | 타입 | 기본값 | 검증 | 설명 |
 |---|---|---|---|---|
-| `directory` | string | `""` | | 저장 폴더(`""` = 저장 안 함, 생성할 때 읽음) |
+| `directory` | string | `""` | | 저장 폴더(`""` = 저장 안 함, 생성할 때 읽음) (읽기 전용) |
 | `default_action` | string | `"coordinator/task"` | | `action` 을 안 줬을 때 쓰는 action |
 | `history_limit` | int | `200` | > 0 | 메모리에 남기는 회차 수 |
 | `tick_period` | double | `1.0` | ≥ 0 | tick 주기(s). `0` 이면 timer 없음 — 테스트가 `tick(t)` 를 직접 호출 |

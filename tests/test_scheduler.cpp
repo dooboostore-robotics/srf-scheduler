@@ -172,3 +172,41 @@ SRF_TEST(scheduler_runs_records_skips_cancels_and_persists) {
   CHECK(std::filesystem::exists(dir / "sort.log"));  // 지워도 기록은 남는다
   std::filesystem::remove_all(dir);
 }
+
+// tick_period 는 서비스로 바꾸면 타이머를 다시 만든다 (0 = 멈춤), directory 는 읽기 전용
+SRF_TEST(scheduler_tick_period_live_directory_read_only) {
+  namespace rcl = srf_engine::msgs::rcl_interfaces;
+  srf_engine::Context context;
+  srf_scheduler::SchedulerNode scheduler(context, "scheduler", {{"tick_period", 0.0}});
+  srf_engine::Node client(context, "scheduler_client");
+  const auto set = [&](rcl::Parameter parameter) {
+    rcl::SetParametersRequest request;
+    request.parameters.push_back(std::move(parameter));
+    const auto response = client.call_service<rcl::SetParametersRequest, rcl::SetParametersResponse>("scheduler/set_parameters", request);
+    return response.results.empty() ? rcl::SetParametersResult{} : response.results[0];
+  };
+  const auto period = [&] {
+    double found = 0.0;
+    for (const auto& timer : context.timers().stats())
+      if (timer.name == "scheduler") found = timer.period;
+    return found;
+  };
+  CHECK_NEAR(0.0, period(), 0.0);
+  rcl::Parameter tick;
+  tick.name = "tick_period";
+  tick.value.type = static_cast<std::uint8_t>(rcl::ParameterType::Double);
+  tick.value.double_value = 0.25;
+  CHECK(set(tick).successful);
+  CHECK_NEAR(0.25, period(), 1e-12);
+  tick.value.double_value = 0.0;
+  CHECK(set(tick).successful);
+  CHECK_NEAR(0.0, period(), 0.0);
+
+  rcl::Parameter directory;
+  directory.name = "directory";
+  directory.value.type = static_cast<std::uint8_t>(rcl::ParameterType::String);
+  directory.value.string_value = "/tmp/elsewhere";
+  const auto rejected = set(directory);
+  CHECK(!rejected.successful);
+  CHECK(rejected.reason.find("읽기 전용") != std::string::npos);
+}

@@ -201,7 +201,7 @@ An `ActionClient<String, String, String>` named by each job's `action`.
 
 | Name | Type | Default | Validation | Description |
 |---|---|---|---|---|
-| `directory` | string | `""` | | Save folder (`""` = don't save; read at construction) |
+| `directory` | string | `""` | | Save folder (`""` = don't save; read at construction) (read-only) |
 | `default_action` | string | `"coordinator/task"` | | Action used when `action` is not given |
 | `history_limit` | int | `200` | > 0 | Number of runs kept in memory |
 | `tick_period` | double | `1.0` | ≥ 0 | Tick period (s). `0` means no timer — tests call `tick(t)` directly |
