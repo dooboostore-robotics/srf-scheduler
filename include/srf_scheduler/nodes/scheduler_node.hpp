@@ -104,6 +104,7 @@ class SchedulerNode final : public srf_engine::Node {
   std::string prefix_;
 
   mutable std::mutex mutex_;
+  std::mutex save_mutex_;  // changed() 는 tick 과 서비스 스레드에서 함께 온다: 같은 schedule.yaml.tmp 를 한 번에 하나만 쓴다
   std::vector<Job> jobs_;
   std::map<std::string, Run> running_;  // job 이름 → 돌고 있는 회차
   std::deque<Run> history_;             // 끝난 회차, 최근 것이 앞

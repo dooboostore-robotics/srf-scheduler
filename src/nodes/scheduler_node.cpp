@@ -363,6 +363,7 @@ void SchedulerNode::changed() {
   status["history"] = history(srf_engine::Json::object())["runs"];
   publish<msgs::String>(prefix_ + "status", msgs::String{status.dump()}, QOS_LATCHED);
   if (directory_.value().empty()) return;
+  std::lock_guard<std::mutex> saving(save_mutex_);  // 찍고 쓰기까지 묶는다: 늦게 찍은 쪽이 늦게 쓴다
   srf_engine::Json saved = srf_engine::Json::object();
   {
     std::lock_guard<std::mutex> lock(mutex_);
