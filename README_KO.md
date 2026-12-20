@@ -204,7 +204,7 @@ Job JSON: `name, cron, action, goal, enabled, timeout, created, next_run, runnin
 | `directory` | string | `""` | | 저장 폴더(`""` = 저장 안 함, 생성할 때 읽음) (읽기 전용) |
 | `default_action` | string | `"coordinator/task"` | | `action` 을 안 줬을 때 쓰는 action |
 | `history_limit` | int | `200` | > 0 | 메모리에 남기는 회차 수 |
-| `tick_period` | double | `1.0` | ≥ 0 | tick 주기(s). `0` 이면 timer 없음 — 테스트가 `tick(t)` 를 직접 호출 |
+| `tick_period` | double | `1.0` | ≥ 0 | tick 주기(s). `set_parameters` 로 바꾸면 timer 를 다시 만든다. `0` 이면 timer 없음 — 테스트가 `tick(t)` 를 직접 호출 |
 
 ## 예제
 
@@ -264,7 +264,7 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
 ## 관련 문서
 
 - [엔진 가이드: action](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/README.md#actions) — Goal/Feedback/Result, 취소, result timeout
-- [map_catalog](https://github.com/dooboostore-robotics/srf-nav/blob/main/docs/map_catalog.md) — 같은 방식으로 파일에 저장하는 또 다른 node
+- [map_catalog](https://github.com/dooboostore-robotics/srf-map/blob/main/docs/map_catalog.md) — 같은 방식으로 파일에 저장하는 또 다른 node
 
 ## 소스 위치
 

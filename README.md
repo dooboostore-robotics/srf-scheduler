@@ -204,7 +204,7 @@ An `ActionClient<String, String, String>` named by each job's `action`.
 | `directory` | string | `""` | | Save folder (`""` = don't save; read at construction) (read-only) |
 | `default_action` | string | `"coordinator/task"` | | Action used when `action` is not given |
 | `history_limit` | int | `200` | > 0 | Number of runs kept in memory |
-| `tick_period` | double | `1.0` | ≥ 0 | Tick period (s). `0` means no timer — tests call `tick(t)` directly |
+| `tick_period` | double | `1.0` | ≥ 0 | Tick period (s); a change through `set_parameters` rebuilds the timer. `0` means no timer — tests call `tick(t)` directly |
 
 ## Example
 
@@ -264,7 +264,7 @@ In an app viewer's CMake (after srf-viz): `add_subdirectory(<libs>/srf-scheduler
 ## Related docs
 
 - [Engine guide: actions](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/README.md#actions) — Goal/Feedback/Result, cancellation, result timeout
-- [map_catalog](https://github.com/dooboostore-robotics/srf-nav/blob/main/docs/map_catalog.md) — another node with the same file persistence approach
+- [map_catalog](https://github.com/dooboostore-robotics/srf-map/blob/main/docs/map_catalog.md) — another node with the same file persistence approach
 
 ## Source locations
 
