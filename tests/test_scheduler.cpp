@@ -14,6 +14,7 @@
 #include "srf_engine/node.hpp"
 #include "srf_scheduler/cron.hpp"
 #include "srf_scheduler/nodes/scheduler_node.hpp"
+#include "scheduler_view.hpp"
 #include "srf_engine/util/json.hpp"
 #include "test_framework.hpp"
 
@@ -209,4 +210,16 @@ SRF_TEST(scheduler_tick_period_live_directory_read_only) {
   const auto rejected = set(directory);
   CHECK(!rejected.successful);
   CHECK(rejected.reason.find("읽기 전용") != std::string::npos);
+}
+
+// viz (Qt · 터미널) 가 읽는 scheduler/status 글
+SRF_TEST(viz_status_parse) {
+  const auto status = srf_scheduler::viz::parse_status(
+      R"({"now":"2026-12-01 09:00","jobs":[{"name":"a","cron":"@daily","action":"x","goal":"g","enabled":false,"running":true,"next_run":"n","last_state":"done"}],)"
+      R"("running":[{"run_id":3,"job":"a","trigger":"cron","seconds":5,"feedback":{"p":1}}],"history":[{"run_id":2,"job":"a","state":"failed","result":"boom"}]})");
+  CHECK(status.has_value());
+  CHECK(status->jobs.size() == 1 && !status->jobs[0].enabled && status->jobs[0].running && status->jobs[0].last_state == "done");
+  CHECK(status->running.size() == 1 && status->running[0].detail == "{\"p\":1}");
+  CHECK(status->history.size() == 1 && status->history[0].detail == "boom" && status->history[0].state == "failed");
+  CHECK(!srf_scheduler::viz::parse_status("not json").has_value());
 }

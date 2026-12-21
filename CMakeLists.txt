@@ -45,13 +45,13 @@ if(SRF_SCHEDULER_BUILD_TESTS)
   add_executable(srf_scheduler_tests
     tests/test_scheduler.cpp
     ${SRF_ENGINE_SOURCE_DIR}/tests/test_main.cpp)
-  target_include_directories(srf_scheduler_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests)
+  target_include_directories(srf_scheduler_tests PRIVATE ${SRF_ENGINE_SOURCE_DIR}/tests ${CMAKE_CURRENT_SOURCE_DIR}/viz/core)
   target_link_libraries(srf_scheduler_tests PRIVATE srf_scheduler::srf_scheduler)
   target_compile_options(srf_scheduler_tests PRIVATE -Wall -Wextra -Wpedantic)
   add_test(NAME srf_scheduler_tests COMMAND srf_scheduler_tests)
 endif()
 
-# Viewer plugin (optional): built only when srf_viz::web exists (srf-viz added before this library).
+# Viewer plugins (optional): built only when srf_viz::qt · tui · web exist (srf-viz added before this library).
 # App viewers built elsewhere add viz/ themselves, like srf-nav's viz/.
 add_subdirectory(viz)
 
