@@ -42,6 +42,7 @@ SchedulerNode::SchedulerNode(Context& context, std::string name, std::map<std::s
     timer_ = period > 0.0 ? create_timer(period, [this] { tick(std::time(nullptr)); }) : Timer{};
   });
   prefix_ = this->name() + "/";
+  switch_topic(prefix_ + "status");
   load();
   for (const char* method : {"add", "update", "remove", "list", "history", "run", "cancel"}) {
     create_service<msgs::String, msgs::String>(prefix_ + method, [this, m = std::string(method)](const msgs::String& request) {

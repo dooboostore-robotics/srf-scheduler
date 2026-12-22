@@ -205,6 +205,7 @@ Job JSON: `name, cron, action, goal, enabled, timeout, created, next_run, runnin
 | `default_action` | string | `"coordinator/task"` | | `action` 을 안 줬을 때 쓰는 action |
 | `history_limit` | int | `200` | > 0 | 메모리에 남기는 회차 수 |
 | `tick_period` | double | `1.0` | ≥ 0 | tick 주기(s). `set_parameters` 로 바꾸면 timer 를 다시 만든다. `0` 이면 timer 없음 — 테스트가 `tick(t)` 를 직접 호출 |
+| `enable_status` | bool | `true` | | `<name>/status` 를 낸다. 실행 중에 바꿀 수 있다 |
 
 ## 예제
 

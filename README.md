@@ -205,6 +205,7 @@ An `ActionClient<String, String, String>` named by each job's `action`.
 | `default_action` | string | `"coordinator/task"` | | Action used when `action` is not given |
 | `history_limit` | int | `200` | > 0 | Number of runs kept in memory |
 | `tick_period` | double | `1.0` | ≥ 0 | Tick period (s); a change through `set_parameters` rebuilds the timer. `0` means no timer — tests call `tick(t)` directly |
+| `enable_status` | bool | `true` | | Publish `<name>/status`. Changeable at run time |
 
 ## Example
 

@@ -69,7 +69,7 @@ tui::Lines SchedulerPage::center_lines() {
   lines.push_back({""});
   lines.push_back({"돌고 있는 회차", core::Tone::Dim});
   if (status->running.empty()) lines.push_back({"  (없음)", core::Tone::Dim});
-  for (const auto& run : status->running) lines.push_back({"  " + run_line(run), core::Tone::Warn});
+  for (const auto& run : status->running) lines.push_back({.text = "  " + run_line(run), .figure = core::Flow{}});
   lines.push_back({""});
   lines.push_back({"회차 기록 (최근 것부터)", core::Tone::Dim});
   if (status->history.empty()) lines.push_back({"  (없음)", core::Tone::Dim});

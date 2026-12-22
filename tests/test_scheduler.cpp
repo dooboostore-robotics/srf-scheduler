@@ -212,6 +212,25 @@ SRF_TEST(scheduler_tick_period_live_directory_read_only) {
   CHECK(rejected.reason.find("읽기 전용") != std::string::npos);
 }
 
+SRF_TEST(scheduler_status_can_be_switched_off) {
+  srf_engine::Context context;
+  srf_scheduler::SchedulerNode scheduler(context, "scheduler", {{"tick_period", 0.0}});
+  int got = 0;
+  auto subscription = context.topics().subscribe<srf_engine::msgs::String>("scheduler/status", [&](const srf_engine::msgs::String&) { ++got; }, srf_engine::QOS_LATCHED);
+  CHECK_EQ(1, got);
+  const auto add = [&](const std::string& name) {
+    return context.services().call<srf_engine::msgs::String, srf_engine::msgs::String>("scheduler/add", srf_engine::msgs::String{"{\"name\":\"" + name + "\",\"cron\":\"0 3 * * *\",\"goal\":\"clean\"}"});
+  };
+  (void)add("a");
+  const int on = got;
+  CHECK(on > 1);
+  scheduler.set_parameter("enable_status", false);
+  (void)add("b");
+  CHECK_EQ(on, got);
+  scheduler.set_parameter("enable_status", true);  // 꺼진 동안 바뀐 것이 바로
+  CHECK_EQ(on + 1, got);
+}
+
 // viz (Qt · 터미널) 가 읽는 scheduler/status 글
 SRF_TEST(viz_status_parse) {
   const auto status = srf_scheduler::viz::parse_status(
