@@ -47,4 +47,4 @@ if(TARGET srf_viz::tui AND TARGET srf_scheduler_viz_core AND NOT TARGET srf_sche
   endif()
 endif()
 
-srf_engine_translations(srf_scheduler_viz_core srf_scheduler_viz_qt srf_scheduler_viz_web)  # ../lang/ko.json
+srf_engine_translations(srf_scheduler_viz_core srf_scheduler_viz_qt srf_scheduler_viz_web)  # ../artifacts/lang

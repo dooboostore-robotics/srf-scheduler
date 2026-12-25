@@ -15,7 +15,7 @@
 
 namespace srf_scheduler::viz {
 
-SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", srf_viz::i18n::tr_later("Schedule"), "/plugins/scheduler.js"}) {}
+SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", srf_viz::i18n::english("srf-scheduler.common.schedule"), "/plugins/scheduler.js"}) {}
 
 void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
   host.add_www(SRF_SCHEDULER_VIZ_WEB_WWW);
@@ -31,7 +31,7 @@ void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
     } catch (const std::exception& error) {
       srf_engine::Json result = srf_engine::Json::object();
       result["ok"] = false;
-      result["error"] = srf_viz::i18n::text("no scheduler node: %s", error.what());
+      result["error"] = srf_viz::i18n::text("srf-scheduler.common.no_scheduler_node", error.what());
       return result;
     }
   });

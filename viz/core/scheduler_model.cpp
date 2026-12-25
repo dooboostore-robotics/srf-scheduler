@@ -61,7 +61,7 @@ void SchedulerModel::tick(Clock::time_point now) {
 Task<Unit> SchedulerModel::call(std::string method, srf_engine::Json params) {
   return bus_.run([&context = bus_.node().context(), method = std::move(method), params = std::move(params), to = bus_.robots().target()] {
     const auto reply = ask(context, method, params, to);
-    if (!reply["ok"].as_bool()) throw std::runtime_error(reply["error"].is_string() ? reply["error"].as_string() : std::string(srf_viz::tr("failed")));
+    if (!reply["ok"].as_bool()) throw std::runtime_error(reply["error"].is_string() ? reply["error"].as_string() : std::string(srf_viz::tr("srf-scheduler.common.failed")));
   });
 }
 
