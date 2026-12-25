@@ -1,3 +1,4 @@
+import { tr } from '../i18n.js';
 import { button, buttonRow, element, row, setLevel } from './util.js';
 
 // 스케줄 (srf scheduler 노드): crontab 처럼 정해진 시각에 action 에 goal 을 보낸다.
@@ -8,16 +9,16 @@ import { button, buttonRow, element, row, setLevel } from './util.js';
 const STATE_LEVEL = { done: 'ok', running: 'warn', failed: 'bad', timeout: 'bad', cancelled: 'warn', skipped: '' };
 
 export function init(host) {
-  const body = host.addPanel('스케줄');
-  const nowRow = row(body, '지금');
-  const reply = row(body, '응답');
+  const body = host.addPanel(tr('Schedule'));
+  const nowRow = row(body, tr('now'));
+  const reply = row(body, tr('reply'));
   const call = async (method, params = {}) => {
     try {
       const result = await host.rpc('scheduler/call', { method, params });
-      setLevel(reply, result.ok ? `${method} ok` : `${method}: ${result.error || '실패'}`, result.ok ? 'ok' : 'bad');
+      setLevel(reply, result.ok ? `${method} ok` : `${method}: ${result.error || tr('failed')}`, result.ok ? 'ok' : 'bad');
       return result;
     } catch (error) {
-      setLevel(reply, `RPC 실패: ${error.message}`, 'bad');
+      setLevel(reply, tr('RPC failed: %s', error.message), 'bad');
       return { ok: false };
     }
   };
@@ -36,16 +37,16 @@ export function init(host) {
     form.append(input);
     return input;
   };
-  const nameInput = field('이름 (예: morning_sort)');
-  const cronInput = field('cron (예: 0 9 * * 1-5, @daily, @at 2026-12-01 09:00)');
-  const goalInput = field('할 일 (coordinator 에 보낼 문장, 예: 전부 분리수거해)', 2);
+  const nameInput = field(tr('name (e.g. morning_sort)'));
+  const cronInput = field(tr('cron (e.g. 0 9 * * 1-5, @daily, @at 2026-12-01 09:00)'));
+  const goalInput = field(tr('task (a sentence for the coordinator, e.g. sort everything)'), 2);
   body.append(form);
   const addRow = buttonRow(body);
-  button(addRow, '추가', async () => {
+  button(addRow, tr('Add'), async () => {
     const result = await call('add', { name: nameInput.value.trim(), cron: cronInput.value.trim(), goal: goalInput.value.trim() });
     if (result.ok) { nameInput.value = ''; goalInput.value = ''; }
   }, 'primary');
-  const hint = element('div', 'muted', 'cron = 분 시 일 월 요일 (요일 0·7=일). 말로도 된다: AI 패널에 "매일 아침 9시에 분리수거해"');
+  const hint = element('div', 'muted', tr('cron = minute hour day month weekday (0 and 7 = Sunday). You can also say it in the AI panel: "Sort the bins every morning at 9"'));
   hint.style.fontSize = '11px';
   body.append(hint);
 
@@ -55,15 +56,15 @@ export function init(host) {
     node.style.margin = '8px 0 2px';
     body.append(node);
   };
-  title('작업');
+  title(tr('Jobs'));
   const jobList = element('div');
   jobList.style.fontSize = '12px';
   body.append(jobList);
-  title('돌고 있는 회차');
+  title(tr('Running now'));
   const runningList = element('div');
   runningList.style.fontSize = '12px';
   body.append(runningList);
-  title('회차 기록 (최근 것부터)');
+  title(tr('History (latest first)'));
   const historyList = element('div');
   Object.assign(historyList.style, { fontFamily: 'Menlo, monospace', fontSize: '11px' });
   body.append(historyList);
@@ -77,36 +78,36 @@ export function init(host) {
   const render = (status) => {
     setLevel(nowRow, status.now || '-');
     jobList.replaceChildren();
-    if (!status.jobs || status.jobs.length === 0) jobList.append(element('div', 'muted', '(없음)'));
+    if (!status.jobs || status.jobs.length === 0) jobList.append(element('div', 'muted', tr('(none)')));
     for (const job of status.jobs || []) {
       const box = element('div');
       box.style.borderTop = '1px solid var(--line)';
       box.style.padding = '3px 0';
       const head = element('div');
       const name = element('b', '', job.name);
-      const state = element('span', '', ` ${job.running ? '● 실행 중' : job.enabled ? '' : '(꺼짐)'}`);
+      const state = element('span', '', ` ${job.running ? tr('● running') : job.enabled ? '' : tr('(off)')}`);
       state.style.color = job.running ? 'var(--warn)' : 'var(--muted)';
       head.append(name, state);
       const info = element('div', 'muted',
-        `${job.cron} · 다음 ${job.next_run || '-'} · 마지막 ${job.last_run || '-'} ${job.last_state || ''}`);
+        `${job.cron} · ${tr('next %s · last %s %s', job.next_run || '-', job.last_run || '-', job.last_state || '')}`);
       const goal = element('div', '', `→ ${job.action}: ${job.goal}`);
       const buttons = buttonRow(box);
       box.prepend(head, info, goal);
-      button(buttons, '지금 실행', () => call('run', { name: job.name }), 'primary');
-      button(buttons, '취소', () => call('cancel', { name: job.name }));
-      button(buttons, job.enabled ? '끄기' : '켜기', () => call('update', { name: job.name, enabled: !job.enabled }));
-      button(buttons, '삭제', () => { if (confirm(`${job.name} 삭제?`)) call('remove', { name: job.name }); }, 'danger');
+      button(buttons, tr('Run now'), () => call('run', { name: job.name }), 'primary');
+      button(buttons, tr('Cancel'), () => call('cancel', { name: job.name }));
+      button(buttons, job.enabled ? tr('Turn off') : tr('Turn on'), () => call('update', { name: job.name, enabled: !job.enabled }));
+      button(buttons, tr('Delete'), () => { if (confirm(tr('Delete %s?', job.name))) call('remove', { name: job.name }); }, 'danger');
       jobList.append(box);
     }
     runningList.replaceChildren();
-    if (!status.running || status.running.length === 0) runningList.append(element('div', 'muted', '(없음)'));
+    if (!status.running || status.running.length === 0) runningList.append(element('div', 'muted', tr('(none)')));
     for (const run of status.running || []) {
       const line = element('div', '', `#${run.run_id} ${run.job} (${run.trigger}) ${run.seconds}s · ${brief(run.feedback)}`);
       line.style.color = 'var(--warn)';
       runningList.append(line);
     }
     historyList.replaceChildren();
-    if (!status.history || status.history.length === 0) historyList.append(element('div', 'muted', '(없음)'));
+    if (!status.history || status.history.length === 0) historyList.append(element('div', 'muted', tr('(none)')));
     for (const run of (status.history || []).slice(0, 20)) {
       const line = element('div', '', `#${run.run_id} ${run.started} ${run.job} [${run.trigger}] ${run.state} ${run.seconds}s ${brief(run.result)}`);
       const level = STATE_LEVEL[run.state];

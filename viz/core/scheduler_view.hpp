@@ -10,6 +10,7 @@
 #include "srf_engine/context.hpp"
 #include "srf_engine/msgs.hpp"
 #include "srf_engine/util/json.hpp"
+#include "srf_engine/util/i18n.hpp"
 
 namespace srf_scheduler::viz {
 
@@ -76,9 +77,9 @@ inline std::string call(srf_engine::Context& context, const std::string& method,
         "scheduler/" + method, srf_engine::msgs::String{params.dump()});
     const auto json = srf_engine::Json::parse(response.data).value_or(srf_engine::Json::object());
     success = json["ok"].as_bool();
-    message = success ? method + " ok" : method + ": " + (json["error"].is_string() ? json["error"].as_string() : "실패");
+    message = success ? method + " ok" : method + ": " + (json["error"].is_string() ? json["error"].as_string() : srf_engine::i18n::tr("failed"));
   } catch (const std::exception& error) {
-    message = std::string("scheduler 노드 없음: ") + error.what();
+    message = srf_engine::i18n::text("no scheduler node: %s", srf_engine::i18n::local_message(error).c_str());
   }
   if (ok != nullptr) *ok = success;
   return message;

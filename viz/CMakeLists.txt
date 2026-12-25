@@ -46,3 +46,5 @@ if(TARGET srf_viz::tui AND TARGET srf_scheduler_viz_core AND NOT TARGET srf_sche
     add_test(NAME srf_scheduler_viz_tests COMMAND srf_scheduler_viz_tests)
   endif()
 endif()
+
+srf_engine_translations(srf_scheduler_viz_core srf_scheduler_viz_qt srf_scheduler_viz_web)  # ../lang/ko.json

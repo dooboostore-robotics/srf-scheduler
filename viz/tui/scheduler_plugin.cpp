@@ -4,6 +4,7 @@
 
 #include "core/scheduler_model.hpp"
 #include "tui/scheduler_page.hpp"
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/tui/app.hpp"
 #include "srf_viz/tui/menus/go_menu.hpp"
 
@@ -16,7 +17,7 @@ void SchedulerTuiPlugin::install(srf_viz::tui::App& app) {
   model_ = std::make_unique<SchedulerModel>(app.bus(), app.store());
   SchedulerModel& model = *model_;
   app.navigator().route("scheduler", [&app, &model](const srf_viz::core::Params&) { return std::make_unique<SchedulerPage>(app, model); });
-  app.window().main_menu().add<srf_viz::tui::GoMenu>(menu_key_, "스케줄 (cron 작업)", app.window(), [&app] { return app.navigator().make("scheduler"); });
+  app.window().main_menu().add<srf_viz::tui::GoMenu>(menu_key_, srf_viz::tr("Schedule (cron jobs)"), app.window(), [&app] { return app.navigator().make("scheduler"); });
 }
 
 }  // namespace srf_scheduler::viz

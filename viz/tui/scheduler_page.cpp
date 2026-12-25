@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "core/scheduler_model.hpp"
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/tui/app.hpp"
 #include "srf_viz/tui/menus/action_item.hpp"
 #include "srf_viz/tui/menus/info_item.hpp"
@@ -32,7 +33,7 @@ core::Tone state_tone(const std::string& state) {
 }
 }  // namespace
 
-SchedulerPage::SchedulerPage(tui::App& app, SchedulerModel& model) : Menu("스케줄", Place::Main), app_(app), model_(model) { rebuild(); }
+SchedulerPage::SchedulerPage(tui::App& app, SchedulerModel& model) : Menu(srf_viz::tr("Schedule"), Place::Main), app_(app), model_(model) { rebuild(); }
 
 void SchedulerPage::tick() {
   model_.tick();
@@ -43,36 +44,36 @@ void SchedulerPage::rebuild() {
   clear_items();
   const auto status = model_.status();
   shown_ = signature(status);
-  add<tui::ActionItem>("a", "작업 추가", [this] { add_job(); });
-  if (!status || status->jobs.empty()) add<tui::InfoItem>("작업 없음");
+  add<tui::ActionItem>("a", srf_viz::tr("Add a job"), [this] { add_job(); });
+  if (!status || status->jobs.empty()) add<tui::InfoItem>(srf_viz::tr("No jobs"));
   if (!status) return;
   for (std::size_t i = 0; i < status->jobs.size(); ++i) {
     const JobView job = status->jobs[i];
-    const std::string label = job.name + (job.running ? "  ● 실행 중" : job.enabled ? "" : "  (꺼짐)");
+    const std::string label = job.name + "  " + (job.running ? srf_viz::tr("● running") : job.enabled ? "" : srf_viz::tr("(off)"));
     add<tui::ActionItem>(i < 9 ? std::to_string(i + 1) : std::string(), label, [this, job] { open_job(job); });
   }
 }
 
 tui::Lines SchedulerPage::center_lines() {
   const auto status = model_.status();
-  if (!status) return {{"스케줄 없음 (로봇에 scheduler 노드가 없거나 아직 안 왔다)", core::Tone::Dim}};
+  if (!status) return {{srf_viz::tr("No schedule (no scheduler node on the robot, or nothing yet)"), core::Tone::Dim}};
   tui::Lines lines;
-  lines.push_back({"지금 " + status->now, core::Tone::Normal, true});
+  lines.push_back({srf_viz::i18n::text("Now: %s", status->now.c_str()), core::Tone::Normal, true});
   lines.push_back({""});
-  lines.push_back({"작업", core::Tone::Dim});
-  if (status->jobs.empty()) lines.push_back({"  (없음)", core::Tone::Dim});
+  lines.push_back({srf_viz::tr("Jobs"), core::Tone::Dim});
+  if (status->jobs.empty()) lines.push_back({std::string("  ") + srf_viz::tr("(none)"), core::Tone::Dim});
   for (const auto& job : status->jobs) {
-    lines.push_back({"  " + job.name + "  " + job.cron + " · 다음 " + dash(job.next_run) + " · 마지막 " + dash(job.last_run) + " " + job.last_state,
+    lines.push_back({"  " + job.name + "  " + job.cron + " · " + srf_viz::i18n::text("next %s · last %s %s", dash(job.next_run).c_str(), dash(job.last_run).c_str(), job.last_state.c_str()),
                      job.running ? core::Tone::Warn : job.enabled ? core::Tone::Normal : core::Tone::Dim});
     lines.push_back({"    → " + job.action + ": " + job.goal, core::Tone::Dim});
   }
   lines.push_back({""});
-  lines.push_back({"돌고 있는 회차", core::Tone::Dim});
-  if (status->running.empty()) lines.push_back({"  (없음)", core::Tone::Dim});
+  lines.push_back({srf_viz::tr("Running now"), core::Tone::Dim});
+  if (status->running.empty()) lines.push_back({std::string("  ") + srf_viz::tr("(none)"), core::Tone::Dim});
   for (const auto& run : status->running) lines.push_back({.text = "  " + run_line(run), .figure = core::Flow{}});
   lines.push_back({""});
-  lines.push_back({"회차 기록 (최근 것부터)", core::Tone::Dim});
-  if (status->history.empty()) lines.push_back({"  (없음)", core::Tone::Dim});
+  lines.push_back({srf_viz::tr("History (latest first)"), core::Tone::Dim});
+  if (status->history.empty()) lines.push_back({std::string("  ") + srf_viz::tr("(none)"), core::Tone::Dim});
   for (std::size_t i = 0; i < std::min<std::size_t>(12, status->history.size()); ++i) {
     lines.push_back({"  " + run_line(status->history[i]), state_tone(status->history[i].state)});
   }
@@ -82,30 +83,30 @@ tui::Lines SchedulerPage::center_lines() {
 void SchedulerPage::open_job(const JobView& job) {
   const std::string name = job.name;
   const bool enabled = job.enabled;
-  app_.ui().select(name, {"지금 실행", "취소", enabled ? "끄기" : "켜기", "삭제"}, [this, name, enabled](std::optional<std::size_t> picked) {
+  app_.ui().select(name, {srf_viz::tr("Run now"), srf_viz::tr("Cancel"), enabled ? srf_viz::tr("Turn off") : srf_viz::tr("Turn on"), srf_viz::tr("Delete")}, [this, name, enabled](std::optional<std::size_t> picked) {
     if (!picked) return;
     switch (*picked) {
-      case 0: done("지금 실행", model_.run(name), "지금 실행: " + name); return;
-      case 1: done("취소", model_.cancel(name), "취소했습니다: " + name); return;
-      case 2: done(enabled ? "끄기" : "켜기", model_.set_enabled(name, !enabled), (enabled ? "껐습니다: " : "켰습니다: ") + name); return;
+      case 0: done(srf_viz::tr("Run now"), model_.run(name), srf_viz::i18n::text("Running now: %s", name.c_str())); return;
+      case 1: done(srf_viz::tr("Cancel"), model_.cancel(name), srf_viz::i18n::text("Cancelled: %s", name.c_str())); return;
+      case 2: done(enabled ? srf_viz::tr("Turn off") : srf_viz::tr("Turn on"), model_.set_enabled(name, !enabled), enabled ? srf_viz::i18n::text("Turned off: %s", name.c_str()) : srf_viz::i18n::text("Turned on: %s", name.c_str())); return;
       default: break;
     }
     core::ConfirmSpec spec;
-    spec.title = "작업 삭제";
-    spec.body = {"로봇의 스케줄에서 \"" + name + "\" 을(를) 지웁니다. 되돌릴 수 없습니다."};
-    spec.question = "지울까요?";
+    spec.title = srf_viz::tr("Delete the job");
+    spec.body = {srf_viz::i18n::text("Deletes it from the schedule of the robot: %s. This cannot be undone.", name.c_str())};
+    spec.question = srf_viz::tr("Delete it?");
     spec.danger = true;
     app_.ui().confirm(spec, [this, name](bool yes) {
-      if (yes) done("삭제", model_.remove(name), "지웠습니다: " + name);
+      if (yes) done(srf_viz::tr("Delete"), model_.remove(name), srf_viz::i18n::text("Deleted: %s", name.c_str()));
     });
   });
 }
 
 void SchedulerPage::add_job() {
   core::FormSpec spec;
-  spec.title = "작업 추가";
-  spec.body = {"cron = 분 시 일 월 요일 (요일 0·7=일) · @daily 등. 말로도 된다: AI 패널에 \"매일 아침 9시에 분리수거해\""};
-  const auto text = [](std::string key, std::string label, std::string hint) {
+  spec.title = srf_viz::tr("Add a job");
+  spec.body = {srf_viz::tr("cron = minute hour day month weekday (0 and 7 = Sunday). You can also say it in the AI panel: \"Sort the bins every morning at 9\"")};
+  const auto required = [](std::string key, std::string label, std::string hint) {
     core::FormField field;
     field.validate = core::not_empty(label);
     field.key = std::move(key);
@@ -113,13 +114,13 @@ void SchedulerPage::add_job() {
     field.hint = std::move(hint);
     return field;
   };
-  spec.fields = {text("name", "이름", "예: morning_sort"), text("cron", "cron", "예: 0 9 * * 1-5, @daily"),
-                 text("goal", "할 일", "coordinator 에 보낼 문장")};
-  spec.submit = "추가";
+  spec.fields = {required("name", srf_viz::tr("Name"), srf_viz::tr("e.g. morning_sort")), required("cron", "cron", srf_viz::tr("e.g. 0 9 * * 1-5, @daily")),
+                 required("goal", srf_viz::tr("Task"), srf_viz::tr("a sentence for the coordinator"))};
+  spec.submit = srf_viz::tr("Add");
   app_.ui().form(spec, [this](std::optional<core::FormValues> values) {
     if (!values) return;
     const std::string name = (*values)["name"];
-    done("추가", model_.add(name, (*values)["cron"], (*values)["goal"]), "추가했습니다: " + name);
+    done(srf_viz::tr("Add"), model_.add(name, (*values)["cron"], (*values)["goal"]), srf_viz::i18n::text("Added: %s", name.c_str()));
   });
 }
 

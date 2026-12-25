@@ -16,6 +16,7 @@
 
 #include "core/scheduler_view.hpp"
 #include "srf_engine/qos.hpp"
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/qt/background.hpp"
 #include "srf_viz/qt/viz_model.hpp"
 #include "srf_viz/qt/viz_window.hpp"
@@ -38,13 +39,13 @@ QPlainTextEdit* log_box(QWidget* parent) {
 
 }  // namespace
 
-SchedulerPlugin::SchedulerPlugin() : VizPlugin({"scheduler", "Scheduler", "1.0", {}}) {}
+SchedulerPlugin::SchedulerPlugin() : VizPlugin({"scheduler", srf_viz::i18n::tr_later("Schedule"), "1.0", {}}) {}
 SchedulerPlugin::~SchedulerPlugin() { shutdown(); }
 
 void SchedulerPlugin::initialize(VizHost& host) {
   if (active_) return;
   host_ = &host;
-  dock_ = new QDockWidget("스케줄", &host.window());
+  dock_ = new QDockWidget(srf_viz::i18n::tr_later("Schedule"), &host.window());
   dock_->setObjectName("schedulerDock");
   dock_->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea | Qt::BottomDockWidgetArea);
   dock_->setFeatures(QDockWidget::DockWidgetMovable | QDockWidget::DockWidgetFloatable | QDockWidget::DockWidgetClosable);
@@ -52,19 +53,19 @@ void SchedulerPlugin::initialize(VizHost& host) {
   auto* layout = new QVBoxLayout(panel);
   layout->setContentsMargins(8, 8, 8, 8);
 
-  now_ = new QLabel("지금: -", panel);
-  reply_ = new QLabel("응답: -", panel);
+  now_ = new QLabel(QObject::tr("Now: -"), panel);
+  reply_ = new QLabel(QObject::tr("Reply: -"), panel);
   layout->addWidget(now_);
   layout->addWidget(reply_);
 
   // ---- 추가 ----
   name_ = new QLineEdit(panel);
-  name_->setPlaceholderText("이름 (예: morning_sort)");
+  name_->setPlaceholderText(QObject::tr("name (e.g. morning_sort)"));
   cron_ = new QLineEdit(panel);
-  cron_->setPlaceholderText("cron (예: 0 9 * * 1-5, @daily, @at 2026-12-01 09:00)");
+  cron_->setPlaceholderText(QObject::tr("cron (e.g. 0 9 * * 1-5, @daily, @at 2026-12-01 09:00)"));
   goal_ = new QLineEdit(panel);
-  goal_->setPlaceholderText("할 일 (coordinator 에 보낼 문장, 예: 전부 분리수거해)");
-  add_ = new QPushButton("추가", panel);
+  goal_->setPlaceholderText(QObject::tr("task (a sentence for the coordinator, e.g. sort everything)"));
+  add_ = new QPushButton(QObject::tr("Add"), panel);
   layout->addWidget(name_);
   layout->addWidget(cron_);
   layout->addWidget(goal_);
@@ -76,15 +77,15 @@ void SchedulerPlugin::initialize(VizHost& host) {
     params["goal"] = goal_->text().trimmed().toStdString();
     call("add", params.dump(), true);
   });
-  auto* hint = new QLabel("cron = 분 시 일 월 요일 (요일 0·7=일). 말로도 된다: AI 패널에 \"매일 아침 9시에 분리수거해\"", panel);
+  auto* hint = new QLabel(QObject::tr("cron = minute hour day month weekday (0 and 7 = Sunday). You can also say it in the AI panel: \"Sort the bins every morning at 9\""), panel);
   hint->setEnabled(false);  // 흐리게
   hint->setWordWrap(true);
   layout->addWidget(hint);
 
   // ---- 작업 ----
-  layout->addWidget(new QLabel("작업", panel));
+  layout->addWidget(new QLabel(QObject::tr("Jobs"), panel));
   jobs_ = new QTableWidget(0, 6, panel);
-  jobs_->setHorizontalHeaderLabels({"이름", "cron", "다음 실행", "마지막", "상태", "할 일"});
+  jobs_->setHorizontalHeaderLabels({QObject::tr("Name"), "cron", QObject::tr("Next run"), QObject::tr("Last"), QObject::tr("State"), QObject::tr("Task")});
   jobs_->setSelectionBehavior(QAbstractItemView::SelectRows);
   jobs_->setSelectionMode(QAbstractItemView::SingleSelection);
   jobs_->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -94,7 +95,7 @@ void SchedulerPlugin::initialize(VizHost& host) {
   auto* buttons = actions_ = new QWidget(panel);
   auto* row = new QHBoxLayout(buttons);
   row->setContentsMargins(0, 0, 0, 0);
-  const auto button = [&](const char* label, auto&& action) {
+  const auto button = [&](const QString& label, auto&& action) {
     auto* b = new QPushButton(label, buttons);
     row->addWidget(b);
     connect(b, &QPushButton::clicked, this, action);
@@ -106,20 +107,20 @@ void SchedulerPlugin::initialize(VizHost& host) {
     if (toggle) params["enabled"] = !selected_enabled();  // 켜진 작업이면 끄고, 꺼진 작업이면 켠다
     return params.dump();
   };
-  button("지금 실행", [this, job_params] { if (!selected_job().isEmpty()) call("run", job_params(false)); });
-  button("취소", [this, job_params] { if (!selected_job().isEmpty()) call("cancel", job_params(false)); });
-  toggle_ = button("끄기", [this, job_params] { if (!selected_job().isEmpty()) call("update", job_params(true)); });
+  button(QObject::tr("Run now"), [this, job_params] { if (!selected_job().isEmpty()) call("run", job_params(false)); });
+  button(QObject::tr("Cancel"), [this, job_params] { if (!selected_job().isEmpty()) call("cancel", job_params(false)); });
+  toggle_ = button(QObject::tr("Turn off"), [this, job_params] { if (!selected_job().isEmpty()) call("update", job_params(true)); });
   connect(jobs_, &QTableWidget::itemSelectionChanged, this, &SchedulerPlugin::update_toggle);
-  button("삭제", [this, job_params] {
+  button(QObject::tr("Delete"), [this, job_params] {
     const QString name = selected_job();
-    if (!name.isEmpty() && QMessageBox::question(dock_, "삭제", name + " 삭제?") == QMessageBox::Yes) call("remove", job_params(false));
+    if (!name.isEmpty() && QMessageBox::question(dock_, QObject::tr("Delete"), QObject::tr("Delete %1?").arg(name)) == QMessageBox::Yes) call("remove", job_params(false));
   });
   layout->addWidget(buttons);
 
-  layout->addWidget(new QLabel("돌고 있는 회차", panel));
+  layout->addWidget(new QLabel(QObject::tr("Running now"), panel));
   running_ = log_box(panel);
   layout->addWidget(running_);
-  layout->addWidget(new QLabel("회차 기록 (최근 것부터)", panel));
+  layout->addWidget(new QLabel(QObject::tr("History (latest first)"), panel));
   history_ = log_box(panel);
   layout->addWidget(history_);
 
@@ -164,13 +165,12 @@ void SchedulerPlugin::shutdown() {
   }
 }
 
-// 5번째 칸 "상태" 에 (꺼짐) 이 있으면 꺼진 작업
 bool SchedulerPlugin::selected_enabled() const {
   const int row = jobs_->currentRow();
-  return row < 0 || !jobs_->item(row, 4)->text().contains("꺼짐");
+  return row < 0 || jobs_->item(row, 4)->data(Qt::UserRole).toBool();
 }
 
-void SchedulerPlugin::update_toggle() { toggle_->setText(selected_enabled() ? "끄기" : "켜기"); }
+void SchedulerPlugin::update_toggle() { toggle_->setText(selected_enabled() ? QObject::tr("Turn off") : QObject::tr("Turn on")); }
 
 QString SchedulerPlugin::selected_job() const {
   const int row = jobs_->currentRow();
@@ -182,7 +182,7 @@ void SchedulerPlugin::call(const std::string& method, const std::string& json_pa
   auto& context = host_->model().node().context();
   actions_->setEnabled(false);
   add_->setEnabled(false);
-  reply_->setText("응답: " + q(method) + " 처리 중…");
+  reply_->setText(QObject::tr("Reply: %1 …").arg(q(method)));
   run_in_background(
       this,
       [&context, method, params = std::move(params)] {
@@ -194,7 +194,7 @@ void SchedulerPlugin::call(const std::string& method, const std::string& json_pa
         if (!active_) return;  // 닫힌 뒤면 위젯이 없다
         actions_->setEnabled(true);
         add_->setEnabled(true);
-        reply_->setText("응답: " + q(result ? result->first : error));
+        reply_->setText(QObject::tr("Reply: %1").arg(q(result ? result->first : error)));
         if (result && result->second && clear_form) {
           name_->clear();
           goal_->clear();
@@ -216,25 +216,26 @@ void SchedulerPlugin::refresh() {
 
 void SchedulerPlugin::show(const StatusView& view) {
   const StatusView* status = &view;
-  now_->setText("지금: " + q(status->now));
+  now_->setText(QObject::tr("Now: %1").arg(q(status->now)));
   const QString keep = selected_job();
   jobs_->setRowCount(static_cast<int>(status->jobs.size()));
   int row = 0;
   for (const auto& job : status->jobs) {
-    const std::string state = job.running ? "● 실행 중" : job.enabled ? "" : "(꺼짐)";
+    const QString state = job.running ? QObject::tr("● running") : job.enabled ? QString() : QObject::tr("(off)");
     const std::string last = job.last_run + " " + job.last_state;
-    const QString cells[] = {q(job.name), q(job.cron), q(job.next_run), q(last), q(state), q(job.action + ": " + job.goal)};
+    const QString cells[] = {q(job.name), q(job.cron), q(job.next_run), q(last), state, q(job.action + ": " + job.goal)};
     for (int col = 0; col < 6; ++col) jobs_->setItem(row, col, new QTableWidgetItem(cells[col]));
+    jobs_->item(row, 4)->setData(Qt::UserRole, job.enabled);
     if (q(job.name) == keep) jobs_->selectRow(row);
     ++row;
   }
   update_toggle();
   QStringList lines;
   for (const auto& run : status->running) lines << q(run_line(run));
-  running_->setPlainText(lines.isEmpty() ? "(없음)" : lines.join('\n'));
+  running_->setPlainText(lines.isEmpty() ? QObject::tr("(none)") : lines.join('\n'));
   // 기록은 회차 상태 색으로 (web 의 STATE_LEVEL 과 같다: done 초록, running · cancelled 노랑, failed · timeout 빨강)
   history_->clear();
-  if (status->history.empty()) history_->setPlainText("(없음)");
+  if (status->history.empty()) history_->setPlainText(QObject::tr("(none)"));
   for (std::size_t i = 0; i < std::min<std::size_t>(20, status->history.size()); ++i) {
     const std::string& state = status->history[i].state;
     const char* color = state == "done"                          ? "#54d18c"

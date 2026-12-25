@@ -209,7 +209,7 @@ SRF_TEST(scheduler_tick_period_live_directory_read_only) {
   directory.value.string_value = "/tmp/elsewhere";
   const auto rejected = set(directory);
   CHECK(!rejected.successful);
-  CHECK(rejected.reason.find("읽기 전용") != std::string::npos);
+  CHECK(rejected.reason.find("read-only") != std::string::npos);
 }
 
 SRF_TEST(scheduler_status_can_be_switched_off) {

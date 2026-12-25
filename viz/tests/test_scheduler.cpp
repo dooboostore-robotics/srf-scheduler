@@ -65,33 +65,33 @@ SRF_TEST(scheduler_page_lists_jobs_and_calls_services) {
   srf_viz::tui::TuiDriver drive(app, 140, 40);
 
   drive.press("j");  // 탭 글자 = 바로 그 탭
-  CHECK(drive.shows("메인 › 스케줄"));
-  CHECK(drive.shows("스케줄 없음"));
+  CHECK(drive.shows("Main › Schedule"));
+  CHECK(drive.shows("No schedule"));
   robot.publish("scheduler/status", msgs::String{kStatus}, srf_engine::QOS_LATCHED);
   CHECK(until(drive, [&] { return drive.shows("1) morning"); }));
-  CHECK(drive.shows("morning  0 9 * * * · 다음 2026-12-22 09:00"));
+  CHECK(drive.shows("morning  0 9 * * * · next 2026-12-22 09:00"));
   CHECK(drive.shows("→ goal: sort the bins"));
   CHECK(drive.shows("#7 08:00 morning [cron] done 12s ok"));
 
   drive.press("1").press("enter").press("enter");  // morning → 지금 실행
-  CHECK(until(drive, [&] { return called("run morning") && drive.shows("지금 실행: morning"); }));
+  CHECK(until(drive, [&] { return called("run morning") && drive.shows("Running now: morning"); }));
 
   drive.press("1").press("enter").press("down").press("down").press("enter");  // 끄기
-  CHECK(until(drive, [&] { return called("update morning off") && drive.shows("껐습니다: morning"); }));
+  CHECK(until(drive, [&] { return called("update morning off") && drive.shows("Turned off: morning"); }));
 
   drive.press("1").press("enter").press("down").press("down").press("down").press("enter");  // 삭제 → 확인
-  CHECK(drive.shows("지울까요?"));
+  CHECK(drive.shows("Delete it?"));
   drive.press("n");
   std::this_thread::sleep_for(50ms);
   CHECK(called("remove morning") == false);
   drive.press("1").press("enter").press("down").press("down").press("down").press("enter").press("y");
-  CHECK(until(drive, [&] { return called("remove morning") && drive.shows("지웠습니다: morning"); }));
+  CHECK(until(drive, [&] { return called("remove morning") && drive.shows("Deleted: morning"); }));
 
   drive.press("a").press("enter");  // 작업 추가 폼: 빈 칸은 거절
   drive.press("enter");
-  CHECK(drive.shows("이름을(를) 넣으세요"));
+  CHECK(drive.shows("Missing: Name"));
   drive.type("night").press("tab").type("@daily").press("tab").type("patrol").press("enter");
-  CHECK(until(drive, [&] { return called("add night @daily / patrol") && drive.shows("추가했습니다: night"); }));
+  CHECK(until(drive, [&] { return called("add night @daily / patrol") && drive.shows("Added: night"); }));
 }
 
 SRF_TEST(scheduler_model_poll_overrides_stale_topic) {

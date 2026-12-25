@@ -3,6 +3,7 @@
 #include <memory>
 #include <string>
 
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/tui/plugin.hpp"
 
 namespace srf_scheduler::viz {
@@ -13,7 +14,7 @@ class SchedulerTuiPlugin final : public srf_viz::tui::Plugin {
  public:
   explicit SchedulerTuiPlugin(std::string menu_key = "j");
   ~SchedulerTuiPlugin() override;
-  [[nodiscard]] srf_viz::tui::PluginInfo info() const override { return {"scheduler", "스케줄 (cron 작업)"}; }
+  [[nodiscard]] srf_viz::tui::PluginInfo info() const override { return {"scheduler", srf_viz::tr("Schedule (cron jobs)")}; }
   void install(srf_viz::tui::App& app) override;
 
  private:

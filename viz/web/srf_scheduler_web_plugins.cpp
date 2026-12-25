@@ -10,11 +10,12 @@
 #include "srf_engine/net/net_protocol.hpp"
 #include "srf_engine/qos.hpp"
 #include "srf_engine/util/json.hpp"
+#include "srf_viz/core/i18n.hpp"
 #include "srf_viz/web/web_rpc.hpp"
 
 namespace srf_scheduler::viz {
 
-SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", "스케줄", "/plugins/scheduler.js"}) {}
+SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", srf_viz::i18n::tr_later("Schedule"), "/plugins/scheduler.js"}) {}
 
 void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
   host.add_www(SRF_SCHEDULER_VIZ_WEB_WWW);
@@ -30,7 +31,7 @@ void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
     } catch (const std::exception& error) {
       srf_engine::Json result = srf_engine::Json::object();
       result["ok"] = false;
-      result["error"] = std::string("scheduler 노드 없음: ") + error.what();
+      result["error"] = srf_viz::i18n::text("no scheduler node: %s", error.what());
       return result;
     }
   });
