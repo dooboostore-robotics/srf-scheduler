@@ -2,10 +2,61 @@ English · [한국어](README_KO.md)
 
 # srf-scheduler — have the robot do work at set times (cron)
 
+**Every day at nine, it gets to work.** A cron for robots: it sends a goal to an action at the times you set. [See it on the site](https://dooboostore-robotics.github.io/package/srf-scheduler).
+
+```mermaid
+flowchart LR
+    UI["LLM · web · other nodes"] -- "scheduler/add · update · remove<br/>list · history · run · cancel<br/>(String JSON)" --> S[scheduler]
+    S -- "goal (String)<br/>action = the job's action<br/>(default coordinator/task)" --> A[task action server]
+    A -- "feedback · result" --> S
+    S -- "scheduler/status<br/>(String JSON, latched)" --> UI
+    S <--> F[("directory/<br/>schedule.yaml<br/>job_name.log")]
+```
+
+| Times you know | It remembers | One at a time |
+|---|---|---|
+| The syntax of crontab, or one date and time. | Jobs and past runs are kept in files and are still there after a restart. | If the last run is still going, the next one is skipped, and the history says so. |
+
+## Try it: weekdays at nine
+
+It is Friday noon. When is the next run?
+
+```text
+next run: 2026-12-28 09:00
+next run: 2026-12-29 09:00
+next run: 2026-12-30 09:00
+```
+
+```cpp
+#include <cstdio>
+#include "srf_scheduler/cron.hpp"
+
+int main() {
+  std::string error;
+  const auto cron = srf_scheduler::Cron::parse("0 9 * * 1-5", error);  // weekdays at nine
+  if (!cron) return std::puts(error.c_str()), 1;
+  std::tm friday{};  // 25 December 2026, noon
+  friday.tm_year = 126, friday.tm_mon = 11, friday.tm_mday = 25, friday.tm_hour = 12;
+  std::time_t time = std::mktime(&friday);
+  for (int i = 0; i < 3; ++i) {
+    time = *cron->next_after(time);
+    std::printf("next run: %s\n", srf_scheduler::local_minute(time).c_str());
+  }
+}
+```
+
+To start work at these times, create the node as in the [example](#example). Build it as in [Build](#build).
+
+## What is inside
+
 > **Summary**: Like crontab, **sends a goal to a String action** at times such as "every day at 9", "every 30 minutes on weekdays", or "once at 2026-12-01 14:00" (e.g. "sort the recycling"). Because it uses an action, it receives progress, results, and cancellation directly and keeps them as run records; it saves the job list (`schedule.yaml`) and the run logs (`<name>.log`) to files so everything carries over across restarts.
 
 
 Part of the [srf family](https://github.com/dooboostore-robotics/srf#the-srf-family): one static library, `srf_scheduler` (CMake target `srf_scheduler::srf_scheduler`), built on [srf-engine](https://github.com/dooboostore-robotics/srf-engine). Moved out of srf-engine (was `srf_engine/nodes/scheduler/`, `srf_engine::nodes::Scheduler`).
+
+## Flow
+
+Parts, threads and one run from start to end: [architecture](docs/architecture.md).
 
 ## Build
 
@@ -26,22 +77,15 @@ add_subdirectory(../srf-scheduler srf_scheduler)
 target_link_libraries(my_robot PRIVATE srf_scheduler::srf_scheduler)
 ```
 
+`SRF_SCHEDULER_BUILD_TESTS` (default: on when this is the top-level project, otherwise the parent's `SRF_BUILD_TESTS`) turns the tests on or off.
+
 ## When to use
 
 - When you want the robot to do recurring work (patrol, cleaning, recycling, charging) **at set times without a human**.
 - When you want an LLM or web UI to register, update, delete, and list "do X every day at 9" — every service takes JSON strings, so it's easy to hook up.
 - When you need **execution history**, such as "how many times did it fail last week?".
 
-## Flow diagram
-
-```mermaid
-flowchart LR
-    UI["LLM · web · other nodes"] -- "scheduler/add · update · remove<br/>list · history · run · cancel<br/>(String JSON)" --> S[scheduler]
-    S -- "goal (String)<br/>action = the job's action<br/>(default coordinator/task)" --> A[task action server]
-    A -- "feedback · result" --> S
-    S -- "scheduler/status<br/>(String JSON, latched)" --> UI
-    S <--> F[("directory/<br/>schedule.yaml<br/>job_name.log")]
-```
+## How it works
 
 States of a single run:
 
@@ -78,8 +122,6 @@ flowchart TD
     R2 & R4 & SK & ST --> C["if anything changed, publish status + save schedule.yaml"]
 ```
 
-## How it works
-
 ### 1. cron syntax
 
 Local time, **minute resolution**.
@@ -106,7 +148,7 @@ Local time, **minute resolution**.
 - **If neither day nor weekday is `*`**, it runs when "either one matches", as in crontab. If one is `*`, only the other is checked.
 - Aliases: `@hourly` (`0 * * * *`), `@daily`·`@midnight` (`0 0 * * *`), `@weekly` (`0 0 * * 0`), `@monthly` (`0 0 1 * *`), `@yearly`·`@annually` (`0 0 1 1 *`).
 - **Once only**: `@at YYYY-MM-DD HH:MM` — fires once in that minute, then sets the job to `enabled=false`.
-- If there aren't exactly 5 fields or a value is out of range, `add`/`update` rejects it with a `"cron: …"` error.
+- If there aren't exactly 5 fields or a value is out of range, `add`/`update` rejects it with a `"cron: …"` error. For `@at` only the form is checked: an impossible date such as 2026-02-30 becomes the day it runs over to, and a time that has passed never fires.
 - `next_run` is searched from the next minute up to one year ahead (empty string if none).
 
 ### 2. Jobs and runs
@@ -153,7 +195,7 @@ The first line is the header comment the node writes (in Korean: "srf scheduler 
 
 | Event | When | Contents |
 |---|---|---|
-| `start` | When the goal is sent | `run_id`, `trigger`, `action`, `goal` |
+| `start` | When the action server has accepted the goal (a run that could not start has only an `end` line) | `run_id`, `trigger`, `action`, `goal` |
 | `progress` | **Only when** the feedback JSON's `stage` **changes** (feedback can be tens of Hz) | `run_id`, `stage`, `feedback` |
 | `end` | When the run ends (including `skipped`, `failed`, `timeout`) | The full run + `started_epoch`, `finished_epoch` |
 
@@ -220,6 +262,8 @@ nodes.push_back(std::make_unique<srf_scheduler::SchedulerNode>(
 Registering from another node:
 
 ```cpp
+#include "srf_engine/util/json.hpp"
+
 const auto reply = call_service<srf_engine::msgs::String, srf_engine::msgs::String>(
     "scheduler/add",
     srf_engine::msgs::String{R"({"name":"recycle","cron":"0 9 * * 1-5","goal":"sort the recycling","timeout":1800})"});
@@ -232,6 +276,8 @@ Directly in the same process: `scheduler.call("list", srf_engine::Json::object()
 Example of the receiving side (task action server):
 
 ```cpp
+#include "srf_engine/action.hpp"
+
 srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf_engine::msgs::String> task(
     context, "coordinator/task", [](auto& handle) {
       handle.publish_feedback(srf_engine::msgs::String{R"({"stage":"navigating"})"});
@@ -240,15 +286,17 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
     });
 ```
 
-## Viewer plugin
+## Viewer plugins
 
-The web viewer panel for this node lives here in `viz/` (like srf-nav's), built only where srf-viz's `srf_viz::web` exists:
+The panels for this node live here in `viz/` (like srf-nav's), built only where the srf-viz targets exist. All three show the jobs, the running runs and the history, and can add, run, cancel, switch and delete a job:
 
 | Viewer | Target | Register |
 |---|---|---|
+| Qt | `srf_scheduler::viz_qt` | `srf_scheduler::viz::register_qt_plugins(registry, {"scheduler"})` (`srf_scheduler_qt_plugins.hpp`) |
 | Web | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — the schedule panel (`/plugins/scheduler.js`), the `scheduler/call` RPC and the `scheduler/status` topic |
+| Terminal | `srf_scheduler::viz_tui` (`viz/tui/scheduler_plugin.hpp`) | `registry.add("scheduler", [] { return std::make_unique<srf_scheduler::viz::SchedulerTuiPlugin>(); })` |
 
-In an app viewer's CMake (after srf-viz): `add_subdirectory(<libs>/srf-scheduler/viz ...)`, then link the target. The panel only calls the node's services, so the viewer does not need the library itself.
+In an app viewer's CMake (after srf-viz): `add_subdirectory(<libs>/srf-scheduler/viz ...)`, then link the target. The panels only use the node's topic and services, so the viewer does not need the library itself. They look for a node named `scheduler`. The topic comes only on a change, so every 15 s they also ask `list` and `history` for the next run times and elapsed seconds.
 
 ## Differences from ROS 2
 
@@ -264,6 +312,7 @@ In an app viewer's CMake (after srf-viz): `add_subdirectory(<libs>/srf-scheduler
 
 ## Related docs
 
+- [Architecture](docs/architecture.md) — parts, threads, one run from start to end
 - [Engine guide: actions](https://github.com/dooboostore-robotics/srf-engine/blob/main/docs/README.md#actions) — Goal/Feedback/Result, cancellation, result timeout
 - [map_catalog](https://github.com/dooboostore-robotics/srf-map/blob/main/docs/map_catalog.md) — another node with the same file persistence approach
 
