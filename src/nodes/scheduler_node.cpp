@@ -47,7 +47,7 @@ SchedulerNode::SchedulerNode(Context& context, std::string name, std::map<std::s
   for (const char* method : {"add", "update", "remove", "list", "history", "run", "cancel"}) {
     create_service<msgs::String, msgs::String>(prefix_ + method, [this, m = std::string(method)](const msgs::String& request) {
       return msgs::String{call(m, srf_engine::Json::parse(request.data).value_or(srf_engine::Json::object())).dump()};
-    });
+    }, srf_engine::ServiceIntrospection::Metadata);  // 일마다 무엇을 부르나는 사용자가 적는다: 무엇이 들었는지 모른다
   }
   if (tick_period_.value() > 0.0) {
     timer_ = create_timer(tick_period_.value(), [this] { tick(std::time(nullptr)); });
