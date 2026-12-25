@@ -1,4 +1,4 @@
-import { tr } from '../i18n.js';
+import { say, t, tr } from '../i18n.js';
 import { button, buttonRow, element, row, setLevel } from './util.js';
 
 // 스케줄 (srf scheduler 노드): crontab 처럼 정해진 시각에 action 에 goal 을 보낸다.
@@ -9,16 +9,16 @@ import { button, buttonRow, element, row, setLevel } from './util.js';
 const STATE_LEVEL = { done: 'ok', running: 'warn', failed: 'bad', timeout: 'bad', cancelled: 'warn', skipped: '' };
 
 export function init(host) {
-  const body = host.addPanel(tr('srf-scheduler.common.schedule'));
-  const nowRow = row(body, tr('srf-scheduler.scheduler.now_4'));
-  const reply = row(body, tr('srf-scheduler.scheduler.reply_4'));
+  const body = host.addPanel(t('srf-scheduler.common.schedule'));
+  const nowRow = row(body, t('srf-scheduler.scheduler.now_4'));
+  const reply = row(body, t('srf-scheduler.scheduler.reply_4'));
   const call = async (method, params = {}) => {
     try {
       const result = await host.rpc('scheduler/call', { method, params });
-      setLevel(reply, result.ok ? `${method} ok` : `${method}: ${result.error || tr('srf-scheduler.common.failed')}`, result.ok ? 'ok' : 'bad');
+      setLevel(reply, result.ok ? `${method} ok` : t((tr) => `${method}: ${result.error || tr('srf-scheduler.common.failed')}`), result.ok ? 'ok' : 'bad');
       return result;
     } catch (error) {
-      setLevel(reply, tr('srf-scheduler.scheduler.rpc_failed', error.message), 'bad');
+      setLevel(reply, t('srf-scheduler.scheduler.rpc_failed', error.message), 'bad');
       return { ok: false };
     }
   };
@@ -31,22 +31,22 @@ export function init(host) {
   form.style.margin = '4px 0';
   const field = (placeholder, span = 1) => {
     const input = element('input');
-    input.placeholder = placeholder;
+    say(input, placeholder, 'placeholder');
     input.style.gridColumn = `span ${span}`;
     input.style.minWidth = '0';
     form.append(input);
     return input;
   };
-  const nameInput = field(tr('srf-scheduler.scheduler.name_e_g_morning_sort'));
-  const cronInput = field(tr('srf-scheduler.scheduler.cron_e_g_0_9'));
-  const goalInput = field(tr('srf-scheduler.scheduler.task_a_sentence_for_the'), 2);
+  const nameInput = field(t('srf-scheduler.scheduler.name_e_g_morning_sort'));
+  const cronInput = field(t('srf-scheduler.scheduler.cron_e_g_0_9'));
+  const goalInput = field(t('srf-scheduler.scheduler.task_a_sentence_for_the'), 2);
   body.append(form);
   const addRow = buttonRow(body);
-  button(addRow, tr('srf-scheduler.scheduler.add'), async () => {
+  button(addRow, t('srf-scheduler.scheduler.add'), async () => {
     const result = await call('add', { name: nameInput.value.trim(), cron: cronInput.value.trim(), goal: goalInput.value.trim() });
     if (result.ok) { nameInput.value = ''; goalInput.value = ''; }
   }, 'primary');
-  const hint = element('div', 'muted', tr('srf-scheduler.scheduler.cron_minute_hour_day_month'));
+  const hint = element('div', 'muted', t('srf-scheduler.scheduler.cron_minute_hour_day_month'));
   hint.style.fontSize = '11px';
   body.append(hint);
 
@@ -56,15 +56,15 @@ export function init(host) {
     node.style.margin = '8px 0 2px';
     body.append(node);
   };
-  title(tr('srf-scheduler.scheduler.jobs'));
+  title(t('srf-scheduler.scheduler.jobs'));
   const jobList = element('div');
   jobList.style.fontSize = '12px';
   body.append(jobList);
-  title(tr('srf-scheduler.scheduler.running_now'));
+  title(t('srf-scheduler.scheduler.running_now'));
   const runningList = element('div');
   runningList.style.fontSize = '12px';
   body.append(runningList);
-  title(tr('srf-scheduler.scheduler.history_latest_first'));
+  title(t('srf-scheduler.scheduler.history_latest_first'));
   const historyList = element('div');
   Object.assign(historyList.style, { fontFamily: 'Menlo, monospace', fontSize: '11px' });
   body.append(historyList);
@@ -78,36 +78,36 @@ export function init(host) {
   const render = (status) => {
     setLevel(nowRow, status.now || '-');
     jobList.replaceChildren();
-    if (!status.jobs || status.jobs.length === 0) jobList.append(element('div', 'muted', tr('srf-scheduler.scheduler.none')));
+    if (!status.jobs || status.jobs.length === 0) jobList.append(element('div', 'muted', t('srf-scheduler.scheduler.none')));
     for (const job of status.jobs || []) {
       const box = element('div');
       box.style.borderTop = '1px solid var(--line)';
       box.style.padding = '3px 0';
       const head = element('div');
       const name = element('b', '', job.name);
-      const state = element('span', '', ` ${job.running ? tr('srf-scheduler.scheduler.running') : job.enabled ? '' : tr('srf-scheduler.scheduler.off')}`);
+      const state = element('span', '', t((tr) => ` ${job.running ? tr('srf-scheduler.scheduler.running') : job.enabled ? '' : tr('srf-scheduler.scheduler.off')}`));
       state.style.color = job.running ? 'var(--warn)' : 'var(--muted)';
       head.append(name, state);
       const info = element('div', 'muted',
-        `${job.cron} · ${tr('srf-scheduler.scheduler.next_last', job.next_run || '-', job.last_run || '-', job.last_state || '')}`);
+        t((tr) => `${job.cron} · ${tr('srf-scheduler.scheduler.next_last', job.next_run || '-', job.last_run || '-', job.last_state || '')}`));
       const goal = element('div', '', `→ ${job.action}: ${job.goal}`);
       const buttons = buttonRow(box);
       box.prepend(head, info, goal);
-      button(buttons, tr('srf-scheduler.scheduler.run_now'), () => call('run', { name: job.name }), 'primary');
-      button(buttons, tr('srf-scheduler.scheduler.cancel'), () => call('cancel', { name: job.name }));
-      button(buttons, job.enabled ? tr('srf-scheduler.scheduler.turn_off') : tr('srf-scheduler.scheduler.turn_on'), () => call('update', { name: job.name, enabled: !job.enabled }));
-      button(buttons, tr('srf-scheduler.scheduler.delete'), () => { if (confirm(tr('srf-scheduler.scheduler.delete_3', job.name))) call('remove', { name: job.name }); }, 'danger');
+      button(buttons, t('srf-scheduler.scheduler.run_now'), () => call('run', { name: job.name }), 'primary');
+      button(buttons, t('srf-scheduler.scheduler.cancel'), () => call('cancel', { name: job.name }));
+      button(buttons, job.enabled ? t('srf-scheduler.scheduler.turn_off') : t('srf-scheduler.scheduler.turn_on'), () => call('update', { name: job.name, enabled: !job.enabled }));
+      button(buttons, t('srf-scheduler.scheduler.delete'), () => { if (confirm(tr('srf-scheduler.scheduler.delete_3', job.name))) call('remove', { name: job.name }); }, 'danger');
       jobList.append(box);
     }
     runningList.replaceChildren();
-    if (!status.running || status.running.length === 0) runningList.append(element('div', 'muted', tr('srf-scheduler.scheduler.none')));
+    if (!status.running || status.running.length === 0) runningList.append(element('div', 'muted', t('srf-scheduler.scheduler.none')));
     for (const run of status.running || []) {
       const line = element('div', '', `#${run.run_id} ${run.job} (${run.trigger}) ${run.seconds}s · ${brief(run.feedback)}`);
       line.style.color = 'var(--warn)';
       runningList.append(line);
     }
     historyList.replaceChildren();
-    if (!status.history || status.history.length === 0) historyList.append(element('div', 'muted', tr('srf-scheduler.scheduler.none')));
+    if (!status.history || status.history.length === 0) historyList.append(element('div', 'muted', t('srf-scheduler.scheduler.none')));
     for (const run of (status.history || []).slice(0, 20)) {
       const line = element('div', '', `#${run.run_id} ${run.started} ${run.job} [${run.trigger}] ${run.state} ${run.seconds}s ${brief(run.result)}`);
       const level = STATE_LEVEL[run.state];
