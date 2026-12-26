@@ -33,7 +33,7 @@ core::Tone state_tone(const std::string& state) {
 }
 }  // namespace
 
-SchedulerPage::SchedulerPage(tui::App& app, SchedulerModel& model) : Menu(srf_viz::tr("srf-scheduler.common.schedule"), Place::Main), app_(app), model_(model) { rebuild(); }
+SchedulerPage::SchedulerPage(tui::App& app, SchedulerModel& model) : Menu(srf_viz::i18n::tr_later("srf-scheduler.common.schedule"), Place::Main), app_(app), model_(model) { rebuild(); }
 
 void SchedulerPage::tick() {
   model_.tick();
@@ -44,8 +44,8 @@ void SchedulerPage::rebuild() {
   clear_items();
   const auto status = model_.status();
   shown_ = signature(status);
-  add<tui::ActionItem>("a", srf_viz::tr("srf-scheduler.scheduler.add_a_job"), [this] { add_job(); });
-  if (!status || status->jobs.empty()) add<tui::InfoItem>(srf_viz::tr("srf-scheduler.scheduler.no_jobs"));
+  add<tui::ActionItem>("a", srf_viz::i18n::tr_later("srf-scheduler.scheduler.add_a_job"), [this] { add_job(); });
+  if (!status || status->jobs.empty()) add<tui::InfoItem>(srf_viz::i18n::tr_later("srf-scheduler.scheduler.no_jobs"));
   if (!status) return;
   for (std::size_t i = 0; i < status->jobs.size(); ++i) {
     const JobView job = status->jobs[i];
