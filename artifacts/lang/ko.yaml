@@ -1,4 +1,4 @@
-extends: default.yaml
+extends: ./default.yaml
 translation:
   "srf-scheduler.common.failed": "실패"
   "srf-scheduler.common.no_scheduler_node": "scheduler 노드 없음: %s"
