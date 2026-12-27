@@ -19,7 +19,7 @@ namespace srf_scheduler::viz {
 
 struct StatusView;
 
-// 스케줄 패널 (web 의 scheduler.js 와 같은 기능): 작업 목록 · 돌고 있는 회차 · 회차 기록, 추가 · 지금 실행 · 취소 · 켜기/끄기 · 삭제.
+// 스케줄 패널 (web 의 Schedule.ts 와 같은 기능): 작업 목록 · 돌고 있는 회차 · 회차 기록, 추가 · 지금 실행 · 취소 · 켜기/끄기 · 삭제.
 // scheduler/status 토픽 (래치) 을 읽고 scheduler/<method> 서비스로 일한다.
 class SchedulerPlugin final : public QObject, public srf_viz::qt::VizPlugin {
   Q_OBJECT

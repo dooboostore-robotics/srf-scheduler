@@ -15,7 +15,7 @@
 
 namespace srf_scheduler::viz {
 
-SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", srf_viz::i18n::english("srf-scheduler.common.schedule"), "/plugins/scheduler.js"}) {}
+SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", srf_viz::i18n::english("srf-scheduler.common.schedule"), "/srf_scheduler.js"}) {}
 
 void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
   host.add_www(SRF_SCHEDULER_VIZ_WEB_WWW);

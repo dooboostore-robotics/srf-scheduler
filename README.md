@@ -293,7 +293,7 @@ The panels for this node live here in `viz/` (like srf-nav's), built only where 
 | Viewer | Target | Register |
 |---|---|---|
 | Qt | `srf_scheduler::viz_qt` | `srf_scheduler::viz::register_qt_plugins(registry, {"scheduler"})` (`srf_scheduler_qt_plugins.hpp`) |
-| Web | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — the schedule panel (`/plugins/scheduler.js`), the `scheduler/call` RPC and the `scheduler/status` topic |
+| Web | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — the schedule panel (`viz/web/*.ts`, built into `artifacts/viz/web/srf_scheduler.js`), the `scheduler/call` RPC and the `scheduler/status` topic |
 | Terminal | `srf_scheduler::viz_tui` (`viz/tui/scheduler_plugin.hpp`) | `registry.add("scheduler", [] { return std::make_unique<srf_scheduler::viz::SchedulerTuiPlugin>(); })` |
 
 In an app viewer's CMake (after srf-viz): `add_subdirectory(<libs>/srf-scheduler/viz ...)`, then link the target. The panels only use the node's topic and services, so the viewer does not need the library itself. They look for a node named `scheduler`. The topic comes only on a change, so every 15 s they also ask `list` and `history` for the next run times and elapsed seconds.

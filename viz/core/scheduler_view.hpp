@@ -1,6 +1,6 @@
 #pragma once
 
-// 스케줄 패널 (Qt · 터미널) 이 같이 쓰는 것: scheduler/status JSON 읽기 + scheduler/<method> 서비스 부르기. web 의 scheduler.js 와 같은 일.
+// 스케줄 패널 (Qt · 터미널) 이 같이 쓰는 것: scheduler/status JSON 읽기 + scheduler/<method> 서비스 부르기. web 의 Schedule.ts 와 같은 일.
 #include <cstdint>
 #include <exception>
 #include <optional>
