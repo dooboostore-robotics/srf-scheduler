@@ -30,7 +30,7 @@ if(TARGET srf_viz::web AND NOT TARGET srf_scheduler_viz_web)
   target_link_libraries(srf_scheduler_viz_web PUBLIC srf_viz::web)
   target_compile_definitions(srf_scheduler_viz_web PRIVATE SRF_SCHEDULER_VIZ_WEB_WWW="${CMAKE_CURRENT_SOURCE_DIR}/../artifacts/viz/web")
   target_compile_options(srf_scheduler_viz_web PRIVATE -Wall -Wextra -Wpedantic)
-  srf_viz_web_library(srf_scheduler_viz_web)  # web/*.ts → ../artifacts/viz/web/srf_scheduler.js
+  srf_viz_web_library(srf_scheduler_viz_web)  # web/front/*.ts → ../artifacts/viz/web/srf_scheduler.js
   if(SRF_SCHEDULER_VIZ_BUILD_TESTS AND TARGET srf_scheduler::srf_scheduler AND NODE_EXECUTABLE)  # 진짜 Chrome 으로: 없으면 건너뛴다
     add_executable(srf_scheduler_viz_web_viewer tests/web_viewer.cpp)
     target_link_libraries(srf_scheduler_viz_web_viewer PRIVATE srf_scheduler::viz_web srf_scheduler::srf_scheduler)

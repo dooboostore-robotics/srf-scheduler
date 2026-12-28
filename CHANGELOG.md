@@ -9,4 +9,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- The web panel is written in TypeScript with SWC (`viz/web/*.ts`) and built into one file, `artifacts/viz/web/srf_scheduler.js`, served as `/srf_scheduler.js` (was `/plugins/scheduler.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.
+- The web panel is written in TypeScript with SWC (`viz/web/front/*.ts`) and built into one file, `artifacts/viz/web/srf_scheduler.js`, served as `/srf_scheduler.js` (was `/plugins/scheduler.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.

@@ -293,7 +293,7 @@ srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf
 | 뷰어 | Target | 등록 |
 |---|---|---|
 | Qt | `srf_scheduler::viz_qt` | `srf_scheduler::viz::register_qt_plugins(registry, {"scheduler"})` (`srf_scheduler_qt_plugins.hpp`) |
-| 웹 | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — 스케줄 패널(`viz/web/*.ts` 를 `artifacts/viz/web/srf_scheduler.js` 하나로 지은 것), `scheduler/call` RPC, `scheduler/status` 토픽 |
+| 웹 | `srf_scheduler::viz_web` | `srf_scheduler::viz::register_web_plugins(registry, {"scheduler"})` (`srf_scheduler_web_plugins.hpp`) — 스케줄 패널(`viz/web/front/*.ts` 를 `artifacts/viz/web/srf_scheduler.js` 하나로 지은 것), `scheduler/call` RPC, `scheduler/status` 토픽 |
 | 터미널 | `srf_scheduler::viz_tui` (`viz/tui/scheduler_plugin.hpp`) | `registry.add("scheduler", [] { return std::make_unique<srf_scheduler::viz::SchedulerTuiPlugin>(); })` |
 
 앱 뷰어 CMake에서 (srf-viz 다음에): `add_subdirectory(<libs>/srf-scheduler/viz ...)` 하고 target을 링크한다. 패널은 노드의 토픽과 서비스만 쓰므로 뷰어에 라이브러리 자체는 필요 없다. 이름이 `scheduler` 인 노드를 찾는다. 토픽은 바뀔 때만 오므로, 다음 실행 시각과 경과 초는 15초마다 `list` 와 `history` 를 불러 새로 고친다.
