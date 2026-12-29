@@ -64,7 +64,7 @@ SRF_TEST(scheduler_page_lists_jobs_and_calls_services) {
   app.install(std::make_unique<srf_scheduler::viz::SchedulerTuiPlugin>());
   srf_viz::tui::TuiDriver drive(app, 140, 40);
 
-  drive.press("j");  // 탭 글자 = 바로 그 탭
+  drive.open_tab("j");
   CHECK(drive.shows("Main › Schedule"));
   CHECK(drive.shows("No schedule"));
   robot.publish("scheduler/status", msgs::String{kStatus}, srf_engine::QOS_LATCHED);
