@@ -276,7 +276,8 @@ Directly in the same process: `scheduler.call("list", srf_engine::Json::object()
 Example of the receiving side (task action server):
 
 ```cpp
-#include "srf_engine/action.hpp"
+#include "srf_engine/action/action_client.hpp"
+#include "srf_engine/action/action_server.hpp"
 
 srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf_engine::msgs::String> task(
     context, "coordinator/task", [](auto& handle) {

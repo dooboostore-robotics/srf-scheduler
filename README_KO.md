@@ -276,7 +276,8 @@ if (!json["ok"].as_bool()) logger().warn("add failed: %s", json["error"].as_stri
 받는 쪽(task 액션 서버) 예:
 
 ```cpp
-#include "srf_engine/action.hpp"
+#include "srf_engine/action/action_client.hpp"
+#include "srf_engine/action/action_server.hpp"
 
 srf_engine::ActionServer<srf_engine::msgs::String, srf_engine::msgs::String, srf_engine::msgs::String> task(
     context, "coordinator/task", [](auto& handle) {
