@@ -11,12 +11,12 @@ const { evaluate } = page;
 /** waits until the expression is true */
 const until = async (expression) => {
   for (let i = 0; i < 100; ++i) { if (await evaluate(expression).catch(() => false)) return; await sleep(100); }
-  assert.fail(`never: ${expression}\n${await evaluate("document.querySelector('srf-schedule')?.innerText")}`);
+  assert.fail(`never: ${expression}\n${await evaluate("document.querySelector('srf-scheduler-schedule')?.innerText")}`);
 };
 try {
-  await until("Boolean(document.querySelector('srf-schedule .add'))");
+  await until("Boolean(document.querySelector('srf-scheduler-schedule .add'))");
   await evaluate(`(() => {
-    globalThis.panel = document.querySelector('srf-schedule');
+    globalThis.panel = document.querySelector('srf-scheduler-schedule');
     globalThis.at = (part) => panel.querySelector('.' + part);
     globalThis.press = (text, within = at('jobs')) => [...within.querySelectorAll('button')].find((button) => button.innerText === text).click();
     globalThis.add = (name, cron, goal) => { at('name').value = name; at('cron').value = cron; at('goal').value = goal; press('Add', panel); };

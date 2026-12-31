@@ -1,7 +1,7 @@
-// <srf-schedule>: the jobs, what runs now and the history, as index.ts hands them over. Add, run now, cancel, switch and delete go out through call
+// <srf-scheduler-schedule>: the jobs, what runs now and the history, as SchedulerPlugin hands them over. Add, run now, cancel, switch and delete go out through call
 import { elementDefine, eventClickDelegateLight, innerText, onConnectedAfter, onConnectedBody, query, replaceChildren } from '@dooboostore/simple-web-component';
 import { say, t, tr } from 'srf-viz/i18n';
-import { button, buttonRow, element, setLevel } from 'srf-viz/util';
+import { button, buttonRow, elementOf, setLevel } from 'srf-viz/util';
 
 export interface Job { name: string; cron: string; action: string; goal: string; enabled: boolean; running: boolean; next_run?: string; last_run?: string; last_state?: string }
 export interface Run { run_id: number; job: string; trigger: string; state: string; started: string; seconds: number; feedback?: unknown; result?: unknown }
@@ -21,16 +21,16 @@ const brief = (value: unknown) => {
   const text = typeof value === 'string' ? value : JSON.stringify(value);
   return text.length > 80 ? `${text.slice(0, 80)}…` : text;
 };
-const colored = (text: string, color = '') => {
-  const line = element('div', '', text);
-  line.style.color = color;
-  return line;
-};
-const orNone = (lines: HTMLElement[]) => (lines.length ? lines : [element('div', 'muted', t('srf-scheduler.scheduler.none'))]);
-
 export default (w: Window) => {
-  const tagName = 'srf-schedule';
+  const tagName = 'srf-scheduler-schedule';
   if (w.customElements.get(tagName)) return tagName;
+  const element = elementOf(w.document);
+  const colored = (text: string, color = '') => {
+    const line = element('div', '', text);
+    line.style.color = color;
+    return line;
+  };
+  const orNone = (lines: HTMLElement[]) => (lines.length ? lines : [element('div', 'muted', t('srf-scheduler.scheduler.none'))]);
 
   @elementDefine(tagName, { window: w })
   class ScheduleImpl extends w.HTMLElement implements Schedule {
@@ -45,15 +45,15 @@ export default (w: Window) => {
     render() {
       return `
         <style>
-          srf-schedule { display: contents; }
-          srf-schedule .form { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0; }
-          srf-schedule .form input { min-width: 0; }
-          srf-schedule .goal { grid-column: span 2; }
-          srf-schedule .hint { font-size: 11px; }
-          srf-schedule .title { margin: 8px 0 2px; }
-          srf-schedule .jobs, srf-schedule .runs { font-size: 12px; }
-          srf-schedule .jobs > :not(.muted) { border-top: 1px solid var(--line); padding: 3px 0; }
-          srf-schedule .history { font-family: Menlo, monospace; font-size: 11px; }
+          srf-scheduler-schedule { display: contents; }
+          srf-scheduler-schedule .form { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 4px 0; }
+          srf-scheduler-schedule .form input { min-width: 0; }
+          srf-scheduler-schedule .goal { grid-column: span 2; }
+          srf-scheduler-schedule .hint { font-size: 11px; }
+          srf-scheduler-schedule .title { margin: 8px 0 2px; }
+          srf-scheduler-schedule .jobs, srf-scheduler-schedule .runs { font-size: 12px; }
+          srf-scheduler-schedule .jobs > :not(.muted) { border-top: 1px solid var(--line); padding: 3px 0; }
+          srf-scheduler-schedule .history { font-family: Menlo, monospace; font-size: 11px; }
         </style>
         <div class="field"><label>${t('srf-scheduler.scheduler.now_4')}</label><div class="value now">-</div></div>
         <div class="field"><label>${t('srf-scheduler.scheduler.reply_4')}</label><div class="value reply">-</div></div>
