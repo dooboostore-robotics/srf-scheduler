@@ -1,6 +1,8 @@
 // 스케줄 화면 시험: 상태 토픽 → 목록, 지금 실행 · 끄기 · 삭제 확인 · 추가 폼이 정말 scheduler/<method> 서비스로 나가는지,
 // 15 초 새로 고침 (list + history) 이 토픽보다 새 값을 보이는지
+#include <atomic>
 #include <chrono>
+#include <future>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -94,6 +96,29 @@ SRF_TEST(scheduler_page_lists_jobs_and_calls_services) {
   CHECK(until(drive, [&] { return called("add night @daily / patrol") && drive.shows("Added: night"); }));
 }
 
+// 취소는 앞의 막힌 일을 기다리지 않고, 그 앞에 넣어 아직 안 나간 "지금 실행" 은 뒤에 나가지 않는다
+SRF_TEST(scheduler_cancel_waits_for_nothing) {
+  srf_engine::Context context;
+  srf_engine::Node robot(context, "robot", {{"node_diagnostics_period", 0.0}});
+  std::atomic<int> runs{0}, cancels{0};
+  auto run = robot.create_service<msgs::String, msgs::String>("scheduler/run", [&](const msgs::String&) { return ++runs, msgs::String{R"({"ok":true})"}; });
+  auto cancel = robot.create_service<msgs::String, msgs::String>("scheduler/cancel", [&](const msgs::String&) { return ++cancels, msgs::String{R"({"ok":true})"}; });
+  srf_viz::tui::App app(context, {.title = "t"});
+  srf_scheduler::viz::SchedulerModel model(app.topics(), app.services(), app.actions(), app.worker());
+  srf_viz::tui::TuiDriver drive(app, 80, 20);
+  std::promise<void> release;
+  const auto held = release.get_future().share();
+  for (int i = 0; i < 2; ++i) (void)app.worker().run(app.store().dispatcher(), [held] { held.wait(); });
+  srf_viz::core::Lifetime owner;
+  std::string answer;
+  model.run("morning").then(owner.guard(), [&](const srf_viz::core::Result<srf_viz::core::Unit>& r) { answer = r ? "ok" : "refused"; });
+  (void)model.cancel("morning");
+  CHECK(until(drive, [&] { return cancels == 1; }));
+  release.set_value();
+  CHECK(until(drive, [&] { return !answer.empty(); }));
+  CHECK(answer == "refused" && runs == 0);
+}
+
 SRF_TEST(scheduler_model_poll_overrides_stale_topic) {
   srf_engine::Context context;
   srf_engine::Node robot(context, "robot", {{"node_diagnostics_period", 0.0}});
@@ -104,7 +129,7 @@ SRF_TEST(scheduler_model_poll_overrides_stale_topic) {
     return msgs::String{R"({"ok":true,"runs":[]})"};
   });
   srf_viz::tui::App app(context, {.title = "t"});
-  srf_scheduler::viz::SchedulerModel model(app.bus(), app.store());
+  srf_scheduler::viz::SchedulerModel model(app.topics(), app.services(), app.actions(), app.worker());
   robot.publish("scheduler/status", msgs::String{kStatus}, srf_engine::QOS_LATCHED);
   srf_viz::tui::TuiDriver drive(app, 80, 20);
   CHECK(until(drive, [&] { return model.status() && model.status()->now == "2026-12-21 09:00"; }));

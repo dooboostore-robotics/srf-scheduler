@@ -9,5 +9,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- Terminal: `SchedulerModel` takes the services of the viewer (needs the srf-viz with `core/services/`). Cancelling a run does not wait for a call before it, and a "Run now" that was not sent yet is dropped, as in the web.
 - Web: cancelling a run has its own RPC, `scheduler/cancel`, a stop: it does not wait for what the page sent before it, and what of that is not done yet is refused (needs the srf-viz with `add_stop_service`).
 - The web panel is written in TypeScript with SWC (`viz/web/front/*.ts`) and built into one file, `artifacts/viz/web/srf_scheduler.js`, served as `/srf_scheduler.js` (was `/plugins/scheduler.js`). It looks and works as before, and needs a srf-viz that serves `/swc.js`.

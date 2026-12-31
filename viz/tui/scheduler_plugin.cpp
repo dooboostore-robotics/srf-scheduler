@@ -14,7 +14,7 @@ SchedulerTuiPlugin::SchedulerTuiPlugin(std::string menu_key) : menu_key_(std::mo
 SchedulerTuiPlugin::~SchedulerTuiPlugin() = default;
 
 void SchedulerTuiPlugin::install(srf_viz::tui::App& app) {
-  model_ = std::make_unique<SchedulerModel>(app.bus(), app.store());
+  model_ = std::make_unique<SchedulerModel>(app.topics(), app.services(), app.actions(), app.worker());
   SchedulerModel& model = *model_;
   app.navigator().route("scheduler", [&app, &model](const srf_viz::core::Params&) { return std::make_unique<SchedulerPage>(app, model); });
   app.window().main_menu().add<srf_viz::tui::GoMenu>(menu_key_, srf_viz::i18n::tr_later("srf-scheduler.scheduler.schedule_cron_jobs"), app.window(), [&app] { return app.navigator().make("scheduler"); });
