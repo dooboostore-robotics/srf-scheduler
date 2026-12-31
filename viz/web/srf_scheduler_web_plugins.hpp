@@ -8,8 +8,8 @@
 namespace srf_scheduler::viz {
 
 // Web viewer panel "scheduler" (스케줄): /srf_scheduler.js, made from the .ts files here. configure() adds this repo's artifacts/viz/web, relays the
-// scheduler/status topic and attaches the gateway RPC scheduler/call ({"method":"add|update|remove|list|history|run|
-// cancel","params":{...}} → the scheduler node's service scheduler/<method>).
+// scheduler/status topic and attaches the gateway RPC scheduler/call ({"method":"add|update|remove|list|history|run",
+// "params":{...}} → the scheduler node's service scheduler/<method>) and scheduler/cancel, a stop.
 class SchedulerWebPlugin final : public srf_viz::web::VizWebPlugin {
  public:
   SchedulerWebPlugin();

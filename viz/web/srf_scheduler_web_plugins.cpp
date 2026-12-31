@@ -21,12 +21,10 @@ void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
   host.add_www(SRF_SCHEDULER_VIZ_WEB_WWW);
   host.add_topic({"scheduler/status", srf_engine::net::Kind::String, srf_engine::QOS_LATCHED});  // 작업 · 돌고 있는 회차 · 기록
   srf_engine::Context& context = host.context();
-  // 스케줄 (scheduler 노드): {"method":"add|update|remove|list|history|run|cancel","params":{...}} → 그 서비스의 JSON
-  host.rpc().add("scheduler/call", [&context](const srf_engine::Json& params, const srf_viz::web::WebRpc::Notify&) {
-    const std::string method = params["method"].as_string();
+  const auto call = [&context](const std::string& method, const srf_engine::Json& params) {
     try {
       const auto response = context.services().call<srf_engine::msgs::String, srf_engine::msgs::String>(
-          "scheduler/" + method, srf_engine::msgs::String{params["params"].is_object() ? params["params"].dump() : "{}"});
+          "scheduler/" + method, srf_engine::msgs::String{params.is_object() ? params.dump() : "{}"});
       return srf_engine::Json::parse(response.data).value_or(srf_engine::Json(response.data));
     } catch (const std::exception& error) {
       srf_engine::Json result = srf_engine::Json::object();
@@ -34,7 +32,10 @@ void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
       result["error"] = srf_viz::i18n::text("srf-scheduler.common.no_scheduler_node", error.what());
       return result;
     }
-  });
+  };
+  // 스케줄 (scheduler 노드): {"method":"add|update|remove|list|history|run","params":{...}} → 그 서비스의 JSON
+  host.rpc().add("scheduler/call", [call](const srf_engine::Json& params, const srf_viz::web::WebRpc::Notify&) { return call(params["method"].as_string(), params["params"]); });
+  host.rpc().add_stop("scheduler/cancel", [call](const srf_engine::Json& params, const srf_viz::web::WebRpc::Notify&) { return call("cancel", params); });
 }
 
 void register_web_plugins(srf_viz::web::VizWebPluginRegistry& registry, const std::vector<std::string>& ids) {

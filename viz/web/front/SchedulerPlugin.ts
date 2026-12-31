@@ -3,12 +3,12 @@ import defineSchedule, { type Answer, type Run, type Schedule, type Status } fro
 
 export type SchedulerHost = {
   onTopic(name: 'scheduler/status', callback: (message: { data: string }) => void, options: SrfViz.TopicOptions): () => void;
-  rpc(method: 'scheduler/call', params: { method: string; params: object }): Promise<Answer & Status & { runs?: Run[] }>;
+  rpc(method: 'scheduler/call' | 'scheduler/cancel', params: object): Promise<Answer & Status & { runs?: Run[] }>;
 } & SrfViz.Host;
 
 /**
  * 스케줄 (srf scheduler 노드): crontab 처럼 정해진 시각에 action 에 goal 을 보낸다. 화면은 Schedule.ts
- * 데이터: scheduler/status 토픽 (래치, 바뀔 때마다), 동작: RPC scheduler/call → scheduler/<method> 서비스
+ * 데이터: scheduler/status 토픽 (래치, 바뀔 때마다), 동작: RPC scheduler/call → scheduler/<method> 서비스. 취소는 scheduler/cancel: 멈춤이라 앞의 것을 기다리지 않는다
  */
 export class SchedulerPlugin implements SrfViz.PluginDefinition {
   private status: Status | null = null;
@@ -36,7 +36,7 @@ export class SchedulerPlugin implements SrfViz.PluginDefinition {
     }, { kind: 2, qos: 'latched' });
   }
 
-  private call(method: string, params: object = {}) { return this.host.rpc('scheduler/call', { method, params }); }
+  private call(method: string, params: object = {}) { return method === 'cancel' ? this.host.rpc('scheduler/cancel', params) : this.host.rpc('scheduler/call', { method, params }); }
 
   private async refresh() {
     const list = await this.call('list').catch(() => null);
