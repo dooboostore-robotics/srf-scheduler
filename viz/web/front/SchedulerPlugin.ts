@@ -2,8 +2,8 @@ import { t } from 'srf-viz/i18n';
 import defineSchedule, { type Answer, type Run, type Schedule, type Status } from './Schedule.ts';
 
 export type SchedulerHost = {
-  onTopic(name: 'scheduler/status', callback: (message: { data: string }) => void, options: SrfViz.TopicOptions): () => void;
-  rpc(method: 'scheduler/call' | 'scheduler/cancel', params: object): Promise<Answer & Status & { runs?: Run[] }>;
+  subscribe(name: 'scheduler/status', callback: (message: { data: string }) => void, options: SrfViz.TopicOptions): () => void;
+  callService(name: 'scheduler/call' | 'scheduler/cancel', request: object): Promise<Answer & Status & { runs?: Run[] }>;
 } & SrfViz.Host;
 
 /**
@@ -31,12 +31,12 @@ export class SchedulerPlugin implements SrfViz.PluginDefinition {
   };
 
   constructor(private readonly host: SchedulerHost) {
-    host.onTopic('scheduler/status', ({ data }) => {
+    host.subscribe('scheduler/status', ({ data }) => {
       try { this.show(JSON.parse(data)); } catch { /* 깨진 메시지는 건너뛴다 */ }
     }, { kind: 2, qos: 'latched' });
   }
 
-  private call(method: string, params: object = {}) { return method === 'cancel' ? this.host.rpc('scheduler/cancel', params) : this.host.rpc('scheduler/call', { method, params }); }
+  private call(method: string, params: object = {}) { return method === 'cancel' ? this.host.callService('scheduler/cancel', params) : this.host.callService('scheduler/call', { method, params }); }
 
   private async refresh() {
     const list = await this.call('list').catch(() => null);

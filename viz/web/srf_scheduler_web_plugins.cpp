@@ -34,8 +34,8 @@ void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
     }
   };
   // 스케줄 (scheduler 노드): {"method":"add|update|remove|list|history|run","params":{...}} → 그 서비스의 JSON
-  host.rpc().add("scheduler/call", [call](const srf_engine::Json& params, const srf_viz::web::WebRpc::Notify&) { return call(params["method"].as_string(), params["params"]); });
-  host.rpc().add_stop("scheduler/cancel", [call](const srf_engine::Json& params, const srf_viz::web::WebRpc::Notify&) { return call("cancel", params); });
+  host.rpc().add_service("scheduler/call", [call](const srf_engine::Json& params) { return call(params["method"].as_string(), params["params"]); });
+  host.rpc().add_stop_service("scheduler/cancel", [call](const srf_engine::Json& params) { return call("cancel", params); });
 }
 
 void register_web_plugins(srf_viz::web::VizWebPluginRegistry& registry, const std::vector<std::string>& ids) {
