@@ -31,7 +31,7 @@ struct StatusView {
 
 inline std::string brief(const srf_engine::Json& value) {
   if (value.is_null()) return {};
-  std::string text = value.is_string() ? value.as_string() : value.dump();
+  std::string text = value.is_string() ? srf_engine::i18n::received(value.as_string()) : value.dump();
   if (text.size() > 80) text = text.substr(0, 80) + "…";  // shortcut: 바이트 단위라 한글이 잘릴 수 있다, 줄 길이만 막는 용도
   return text;
 }
@@ -76,7 +76,7 @@ inline std::string call(srf_engine::Context& context, const std::string& method,
         "scheduler/" + method, srf_engine::msgs::String{params.dump()});
     const auto json = srf_engine::Json::parse(response.data).value_or(srf_engine::Json::object());
     success = json["ok"].as_bool();
-    message = success ? method + " ok" : method + ": " + (json["error"].is_string() ? json["error"].as_string() : srf_engine::i18n::tr("srf-scheduler.common.failed"));
+    message = success ? method + " ok" : method + ": " + (json["error"].is_string() ? srf_engine::i18n::received(json["error"].as_string()) : srf_engine::i18n::tr("srf-scheduler.common.failed"));
   } catch (const std::exception& error) {
     message = srf_engine::i18n::text("srf-scheduler.common.no_scheduler_node", srf_engine::i18n::local_message(error).c_str());
   }

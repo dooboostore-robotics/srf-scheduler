@@ -25,7 +25,9 @@ void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
     try {
       const auto response = context.services().call<srf_engine::msgs::String, srf_engine::msgs::String>(
           "scheduler/" + method, srf_engine::msgs::String{params.is_object() ? params.dump() : "{}"});
-      return srf_engine::Json::parse(response.data).value_or(srf_engine::Json(response.data));
+      auto result = srf_engine::Json::parse(response.data).value_or(srf_engine::Json(response.data));
+      if (result.is_object() && result["error"].is_string()) result["error"] = srf_viz::i18n::received(result["error"].as_string());
+      return result;
     } catch (const std::exception& error) {
       srf_engine::Json result = srf_engine::Json::object();
       result["ok"] = false;

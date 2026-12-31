@@ -18,7 +18,7 @@ const STATE_COLOR: Record<string, string> = { done: 'var(--accent)', running: 'v
 
 const brief = (value: unknown) => {
   if (value === undefined || value === null || value === '') return '';
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const text = typeof value === 'string' ? value.replace(/^[^:]+/, (words) => tr(words)) : JSON.stringify(value);
   return text.length > 80 ? `${text.slice(0, 80)}…` : text;
 };
 export default (w: Window) => {

@@ -4,6 +4,7 @@
 #include <sstream>
 #include <vector>
 
+#include "srf_engine/util/i18n/text.hpp"
 #include "srf_engine/util/strings.hpp"
 
 namespace srf_scheduler {
@@ -26,7 +27,7 @@ bool field(const std::string& text, int lo, int hi, std::bitset<N>& bits, bool& 
       range = part.substr(0, slash);
       const auto s = srf_engine::strings::to_int(part.substr(slash + 1));
       if (!s || *s <= 0) {
-        error = "잘못된 간격: " + part;
+        error = srf_engine::i18n::english("srf-scheduler.cron.bad_interval") + (": " + part);
         return false;
       }
       step = static_cast<int>(*s);
@@ -37,7 +38,7 @@ bool field(const std::string& text, int lo, int hi, std::bitset<N>& bits, bool& 
       const auto first = srf_engine::strings::to_int(range.substr(0, dash));
       const auto last = dash == std::string::npos ? first : srf_engine::strings::to_int(range.substr(dash + 1));
       if (!first || !last) {
-        error = "숫자가 아니다: " + part;
+        error = srf_engine::i18n::english("srf-scheduler.cron.not_a_number") + (": " + part);
         return false;
       }
       a = static_cast<int>(*first);
@@ -45,7 +46,7 @@ bool field(const std::string& text, int lo, int hi, std::bitset<N>& bits, bool& 
       if (dash == std::string::npos && part.find('/') != std::string::npos) b = hi;  // "5/15" = 5부터 끝까지 15 간격
     }
     if (a < lo || b > hi || a > b) {
-      error = "범위 밖: " + part + " (" + std::to_string(lo) + "-" + std::to_string(hi) + ")";
+      error = srf_engine::i18n::english("srf-scheduler.cron.out_of_range") + (": " + part) + " (" + std::to_string(lo) + "-" + std::to_string(hi) + ")";
       return false;
     }
     for (int v = a; v <= b; v += step) bits.set(static_cast<std::size_t>(v));
@@ -72,7 +73,7 @@ std::optional<Cron> Cron::parse(const std::string& raw, std::string& error) {
     std::tm tm{};
     int year = 0, month = 0, day = 0, hour = 0, minute = 0;
     if (std::sscanf(text.c_str() + 3, " %d-%d-%d %d:%d", &year, &month, &day, &hour, &minute) != 5) {
-      error = "@at 형식은 '@at YYYY-MM-DD HH:MM'";
+      error = srf_engine::i18n::english("srf-scheduler.cron.form_of_at");
       return std::nullopt;
     }
     tm.tm_year = year - 1900;
@@ -93,7 +94,7 @@ std::optional<Cron> Cron::parse(const std::string& raw, std::string& error) {
   std::vector<std::string> parts;
   for (std::string part; in >> part;) parts.push_back(part);
   if (parts.size() != 5) {
-    error = "칸이 5개여야 한다 (분 시 일 월 요일): " + cron.text_;
+    error = srf_engine::i18n::english("srf-scheduler.cron.five_fields") + (": " + cron.text_);
     return std::nullopt;
   }
   bool any = false;

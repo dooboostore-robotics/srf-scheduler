@@ -27,7 +27,7 @@ srf_engine::Json named(std::string name) {
 
 Unit check(const msgs::String& answer) {
   const auto reply = json(answer);
-  if (!reply["ok"].as_bool()) throw std::runtime_error(reply["error"].is_string() ? reply["error"].as_string() : std::string(srf_viz::tr("srf-scheduler.common.failed")));
+  if (!reply["ok"].as_bool()) throw std::runtime_error(reply["error"].is_string() ? srf_viz::i18n::received(reply["error"].as_string()) : std::string(srf_viz::tr("srf-scheduler.common.failed")));
   return Unit{};
 }
 

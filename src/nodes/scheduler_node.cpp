@@ -6,6 +6,7 @@
 #include <fstream>
 #include <sstream>
 
+#include "srf_engine/util/i18n/text.hpp"
 #include "srf_engine/util/yaml.hpp"
 
 namespace srf_scheduler {
@@ -75,7 +76,7 @@ srf_engine::Json SchedulerNode::call(const std::string& method, const srf_engine
   else if (method == "history") return history(request);
   else if (method == "run") out = run_now(request);
   else if (method == "cancel") out = cancel(request);
-  else return fail("모르는 요청: " + method);
+  else return fail(srf_engine::i18n::english("srf-scheduler.node.unknown_request") + (": " + method));
   if (out["ok"].as_bool()) changed();
   return out;
 }
@@ -132,17 +133,17 @@ srf_engine::Json SchedulerNode::add(const srf_engine::Json& request) {
   job.enabled = request["enabled"].as_bool(true);
   job.timeout = request["timeout"].as_double(3600.0);
   job.created = std::time(nullptr);
-  if (job.name.empty()) return fail("name 이 없다");
+  if (job.name.empty()) return fail(srf_engine::i18n::english("srf-scheduler.node.no_name"));
   if (!std::all_of(job.name.begin(), job.name.end(),
                    [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-'; })) {
-    return fail("name 은 영문·숫자·_·- 만 (로그 파일 이름이 된다): " + job.name);
+    return fail(srf_engine::i18n::english("srf-scheduler.node.bad_name") + (": " + job.name));
   }
-  if (job.goal.empty()) return fail("goal 이 없다");
+  if (job.goal.empty()) return fail(srf_engine::i18n::english("srf-scheduler.node.no_goal"));
   std::string error;
   if (!Cron::parse(job.cron, error)) return fail("cron: " + error);
   std::lock_guard<std::mutex> lock(mutex_);
   if (std::any_of(jobs_.begin(), jobs_.end(), [&](const Job& j) { return j.name == job.name; })) {
-    return fail("같은 이름이 있다: " + job.name);
+    return fail(srf_engine::i18n::english("srf-scheduler.node.same_name") + (": " + job.name));
   }
   jobs_.push_back(job);
   srf_engine::Json out = ok();
@@ -154,7 +155,7 @@ srf_engine::Json SchedulerNode::update(const srf_engine::Json& request) {
   std::lock_guard<std::mutex> lock(mutex_);
   const std::string name = request["name"].as_string();
   auto it = std::find_if(jobs_.begin(), jobs_.end(), [&](const Job& j) { return j.name == name; });
-  if (it == jobs_.end()) return fail("없는 작업: " + name);
+  if (it == jobs_.end()) return fail(srf_engine::i18n::english("srf-scheduler.node.no_job") + (": " + name));
   Job job = *it;
   if (request.contains("cron")) {
     std::string error;
@@ -165,7 +166,7 @@ srf_engine::Json SchedulerNode::update(const srf_engine::Json& request) {
   if (request.contains("action")) job.action = request["action"].as_string();
   if (request.contains("enabled")) job.enabled = request["enabled"].as_bool();
   if (request.contains("timeout")) job.timeout = request["timeout"].as_double(job.timeout);
-  if (job.goal.empty()) return fail("goal 이 없다");
+  if (job.goal.empty()) return fail(srf_engine::i18n::english("srf-scheduler.node.no_goal"));
   *it = job;
   srf_engine::Json out = ok();
   out["job"] = job_json(job);
@@ -176,7 +177,7 @@ srf_engine::Json SchedulerNode::remove(const srf_engine::Json& request) {
   std::lock_guard<std::mutex> lock(mutex_);
   const std::string name = request["name"].as_string();
   auto it = std::find_if(jobs_.begin(), jobs_.end(), [&](const Job& j) { return j.name == name; });
-  if (it == jobs_.end()) return fail("없는 작업: " + name);
+  if (it == jobs_.end()) return fail(srf_engine::i18n::english("srf-scheduler.node.no_job") + (": " + name));
   if (auto run = running_.find(name); run != running_.end()) {
     if (run->second.handle) (void)run->second.handle->cancel();
     finish(run->second, "cancelled", std::time(nullptr));
@@ -217,8 +218,8 @@ srf_engine::Json SchedulerNode::run_now(const srf_engine::Json& request) {
   std::lock_guard<std::mutex> lock(mutex_);
   const std::string name = request["name"].as_string();
   auto it = std::find_if(jobs_.begin(), jobs_.end(), [&](const Job& j) { return j.name == name; });
-  if (it == jobs_.end()) return fail("없는 작업: " + name);
-  if (running_.count(name) != 0) return fail("이미 돌고 있다: " + name);
+  if (it == jobs_.end()) return fail(srf_engine::i18n::english("srf-scheduler.node.no_job") + (": " + name));
+  if (running_.count(name) != 0) return fail(srf_engine::i18n::english("srf-scheduler.node.already_running") + (": " + name));
   return start(*it, "manual", std::time(nullptr));
 }
 
@@ -226,7 +227,7 @@ srf_engine::Json SchedulerNode::cancel(const srf_engine::Json& request) {
   std::lock_guard<std::mutex> lock(mutex_);
   const std::string name = request["name"].as_string();
   auto it = running_.find(name);
-  if (it == running_.end()) return fail("돌고 있지 않다: " + name);
+  if (it == running_.end()) return fail(srf_engine::i18n::english("srf-scheduler.node.not_running") + (": " + name));
   if (it->second.handle) (void)it->second.handle->cancel();
   // 결과(cancelled)는 tick 이 받는다. 서버가 응답이 없을 수도 있으니 여기서 끝낸다.
   finish(it->second, "cancelled", std::time(nullptr));
@@ -261,12 +262,12 @@ srf_engine::Json SchedulerNode::start(Job& job, const std::string& trigger, std:
       }
     });
   } catch (const std::exception& error) {
-    run.result = std::string("action 없음: ") + error.what();
+    run.result = std::string(srf_engine::i18n::english("srf-scheduler.node.no_action")) + ": " + error.what();
     finish(run, "failed", now);
     return fail(run.result);
   }
   if (!run.handle->accepted()) {
-    run.result = job.action + " 가 goal 을 받지 않았다";
+    run.result = srf_engine::i18n::english("srf-scheduler.node.not_accepted") + (": " + job.action);
     finish(run, "failed", now);
     return fail(run.result);
   }
@@ -278,7 +279,7 @@ srf_engine::Json SchedulerNode::start(Job& job, const std::string& trigger, std:
   append_log(job.name, "start", started);
   srf_engine::Json out = ok();
   out["run_id"] = static_cast<std::int64_t>(run.id);
-  logger().info("Scheduler: %s 시작 (%s) → %s \"%s\"", job.name.c_str(), trigger.c_str(), job.action.c_str(),
+  logger().info("Scheduler: %s started (%s) → %s \"%s\"", job.name.c_str(), trigger.c_str(), job.action.c_str(),
                 job.goal.c_str());
   running_[job.name] = std::move(run);
   return out;
@@ -296,7 +297,7 @@ void SchedulerNode::finish(Run& run, const std::string& state, std::time_t now) 
   append_log(done.job, "end", line);
   history_.push_front(std::move(done));
   while (history_.size() > static_cast<std::size_t>(history_limit_.value())) history_.pop_back();
-  logger().info("Scheduler: %s 끝 (%s)", run.job.c_str(), state.c_str());
+  logger().info("Scheduler: %s ended (%s)", run.job.c_str(), state.c_str());
 }
 
 void SchedulerNode::tick(std::time_t now) {
@@ -327,7 +328,7 @@ void SchedulerNode::tick(std::time_t now) {
         dirty = true;
       } else if (static_cast<double>(now - run.started) > timeout) {
         if (run.handle) (void)run.handle->cancel();
-        run.result = "시간 제한 " + std::to_string(static_cast<int>(timeout)) + " s 초과";
+        run.result = srf_engine::i18n::english("srf-scheduler.node.time_limit") + (": " + std::to_string(static_cast<int>(timeout))) + " s";
         finish(run, "timeout", now);
         it = running_.erase(it);
         dirty = true;
@@ -348,7 +349,7 @@ void SchedulerNode::tick(std::time_t now) {
         skipped.job = job.name;
         skipped.trigger = "schedule";
         skipped.started = now;
-        skipped.result = "앞 회차가 아직 돌고 있다";
+        skipped.result = srf_engine::i18n::english("srf-scheduler.node.run_before");
         finish(skipped, "skipped", now);
         continue;
       }
@@ -385,9 +386,9 @@ void SchedulerNode::changed() {
   }
   try {
     srf_engine::yaml::save(saved, (std::filesystem::path(directory_.value()) / "schedule.yaml").string(),
-                    "srf scheduler 작업 목록 — 추가·수정·삭제하면 바로 저장된다. 회차 기록은 같은 폴더의 <이름>.log");
+                    "srf scheduler: the list of jobs. An add, a change and a removal are saved at once. The record of the runs is <name>.log in this folder");
   } catch (const std::exception& error) {
-    logger().warn("Scheduler: 저장 실패: %s", error.what());
+    logger().warn("Scheduler: not saved: %s", error.what());
   }
 }
 
@@ -423,13 +424,13 @@ void SchedulerNode::load() {
         job.created = static_cast<std::time_t>(j["created_epoch"].as_int(0));
         std::string error;
         if (job.name.empty() || !Cron::parse(job.cron, error)) {
-          logger().warn("Scheduler: schedule.yaml 의 작업을 건너뜀 (%s): %s", job.name.c_str(), error.c_str());
+          logger().warn("Scheduler: a job of schedule.yaml is skipped (%s): %s", job.name.c_str(), error.c_str());
           continue;
         }
         jobs_.push_back(std::move(job));
       }
     } catch (const std::exception& error) {
-      logger().warn("Scheduler: schedule.yaml 을 못 읽었다 — 비우고 시작: %s", error.what());
+      logger().warn("Scheduler: cannot read schedule.yaml, starting empty: %s", error.what());
     }
   }
   // 회차 기록: 로그의 end 줄들 (지운 작업의 로그도)
