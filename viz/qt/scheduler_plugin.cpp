@@ -40,10 +40,11 @@ QPlainTextEdit* log_box(QWidget* parent) {
 
 }  // namespace
 
-SchedulerPlugin::SchedulerPlugin() : VizPlugin({"scheduler", srf_viz::i18n::english("srf-scheduler.common.schedule"), "1.0", {}}) {}
+SchedulerPlugin::SchedulerPlugin() : VizPlugin({"scheduler", "srf-scheduler.common.schedule", "1.0", {}}) {}
 SchedulerPlugin::~SchedulerPlugin() { shutdown(); }
 
 void SchedulerPlugin::initialize(VizHost& host) {
+  host.add_lang(SRF_SCHEDULER_LANG);
   if (active_) return;
   host_ = &host;
   dock_ = new QDockWidget(srf_viz::i18n::english("srf-scheduler.common.schedule"), &host.window());

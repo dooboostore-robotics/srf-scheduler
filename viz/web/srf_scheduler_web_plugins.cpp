@@ -15,10 +15,11 @@
 
 namespace srf_scheduler::viz {
 
-SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", srf_viz::i18n::english("srf-scheduler.common.schedule"), "/srf_scheduler.js"}) {}
+SchedulerWebPlugin::SchedulerWebPlugin() : VizWebPlugin({"scheduler", "srf-scheduler.common.schedule", "/srf_scheduler.js"}) {}
 
 void SchedulerWebPlugin::configure(srf_viz::web::VizWebHost& host) {
   host.add_www(SRF_SCHEDULER_VIZ_WEB_WWW);
+  host.add_lang(SRF_SCHEDULER_LANG);
   host.add_topic({"scheduler/status", srf_engine::net::Kind::String, srf_engine::QOS_LATCHED});  // 작업 · 돌고 있는 회차 · 기록
   srf_engine::Context& context = host.context();
   const auto call = [&context](const std::string& method, const srf_engine::Json& params) {

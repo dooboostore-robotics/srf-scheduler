@@ -33,7 +33,7 @@ add_library(srf_scheduler STATIC
   src/nodes/scheduler_node.cpp
 )
 add_library(srf_scheduler::srf_scheduler ALIAS srf_scheduler)
-srf_engine_translations(srf_scheduler)  # artifacts/lang
+srf_engine_translations(srf_scheduler)  # configs/lang
 target_include_directories(srf_scheduler PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)

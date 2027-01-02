@@ -6,6 +6,8 @@
 #
 # core/  — Qt · 터미널이 같이 쓰는 화면과 상관없는 모델 · 글 규칙 (srf_scheduler::viz_core)
 # qt/    — Qt 패널 (srf_scheduler::viz_qt)   web/ — 웹 패널 (srf_scheduler::viz_web)   tui/ — 터미널 화면 (srf_scheduler::viz_tui)   tests/ — 시험
+add_compile_definitions(SRF_SCHEDULER_LANG="${CMAKE_CURRENT_SOURCE_DIR}/../configs/lang")  # 글: 플러그인이 host.add_lang 으로 건넨다
+
 if(TARGET srf_viz::core AND NOT TARGET srf_scheduler_viz_core)
   add_library(srf_scheduler_viz_core STATIC core/scheduler_model.cpp)
   add_library(srf_scheduler::viz_core ALIAS srf_scheduler_viz_core)
@@ -54,5 +56,3 @@ if(TARGET srf_viz::tui AND TARGET srf_scheduler_viz_core AND NOT TARGET srf_sche
     add_test(NAME srf_scheduler_viz_tests COMMAND srf_scheduler_viz_tests)
   endif()
 endif()
-
-srf_engine_translations(srf_scheduler_viz_core srf_scheduler_viz_qt srf_scheduler_viz_web)  # ../artifacts/lang
